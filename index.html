@@ -272,15 +272,31 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
   </div>
 </div>
 
-<!-- MODAL EN VIVO -->
+<!-- MODAL CANALES EN VIVO AUTOMÁTICOS -->
 <div id="mVivo" class="modal">
   <div class="modal-box">
-    <h3>🔴 Iniciar En Vivo</h3>
-    <input type="text" id="dTitulo" placeholder="Título del directo">
-    <input type="text" id="dCanal" value="Luis Gamer" placeholder="Nombre del canal">
-    <input type="text" id="dLink" placeholder="Pega el enlace de YouTube Live">
-    <button class="btn-rojo" onclick="guardarVideo(true)">Publicar Directo</button>
-    <button onclick="cerrar('mVivo')">Cancelar</button>
+    <h3 style="margin-top:0; color:#ff4d4d;">🔴 Conectar Canal en Vivo Automático</h3>
+    <p style="font-size:13px; color:#bbb; margin-top:0;">
+      Guarda tu canal una sola vez. Cada vez que prendas directo en Kick, Twitch o YouTube, aparecerá automáticamente en <b>Inicio</b> y <b>Directos</b>.
+    </p>
+
+    <label style="font-size:12px; color:#aaa;">Plataforma:</label>
+    <select id="vivoPlataforma" style="width:100%; padding:10px; margin:6px 0 12px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
+      <option value="kick">Kick (ej: elxokas)</option>
+      <option value="twitch">Twitch (ej: ibai)</option>
+      <option value="youtube">YouTube Live (ID de canal: UC...)</option>
+    </select>
+
+    <label style="font-size:12px; color:#aaa;">Nombre de usuario (Kick/Twitch) o ID del canal (YouTube):</label>
+    <input type="text" id="vivoUsuarioCanal" placeholder="Ej: luisgamer1522 o UCxxxxxxxxxxxx" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
+
+    <label style="font-size:12px; color:#aaa;">Título o descripción de tu directo:</label>
+    <input type="text" id="vivoTitulo" placeholder="Ej: Directo jugando con suscriptores" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 14px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
+
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button onclick="cerrar('mVivo')" style="background:#333; padding:8px 14px;">Cancelar</button>
+      <button onclick="guardarCanalEnVivoAuto()" style="background:#d32f2f; color:#fff; font-weight:bold; padding:8px 16px;">Guardar Canal en Vivo</button>
+    </div>
   </div>
 </div>
 
@@ -1321,6 +1337,129 @@ function volverAlInicioCompleto(btn) {
         mostrarVideos();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+
+// ---------- CANALES EN VIVO AUTOMÁTICOS (KICK, TWITCH, YOUTUBE) ----------
+var canalesEnVivoAuto = [];
+
+function guardarCanalEnVivoAuto() {
+    if (!usuarioActualYT) {
+        alert('Debes iniciar sesión con tu cuenta para registrar tu canal en vivo.');
+        cerrar('mVivo');
+        abrir('mCrearCanal');
+        return;
+    }
+
+    var plat = document.getElementById('vivoPlataforma').value;
+    var userInput = document.getElementById('vivoUsuarioCanal').value.trim();
+    var titulo = document.getElementById('vivoTitulo').value.trim() || ('Directo de ' + usuarioActualYT.nombre);
+
+    if (!userInput) {
+        alert('Escribe el nombre de usuario de tu canal o el ID de YouTube.');
+        return;
+    }
+
+    userInput = userInput.replace(/^https?:\/\/(www\.)?(kick\.com|twitch\.tv)\//i, '').replace(/\/.*$/, '');
+
+    var embedUrl = '';
+    if (plat === 'kick') {
+        embedUrl = 'https://kick.com' + encodeURIComponent(userInput);
+    } else if (plat === 'twitch') {
+        var dominioActual = window.location.hostname || 'taiguan71522.github.io';
+        embedUrl = 'https://twitch.tv' + encodeURIComponent(userInput) + '&parent=' + dominioActual + '&muted=true';
+    } else if (plat === 'youtube') {
+        embedUrl = 'https://youtube.com' + encodeURIComponent(userInput);
+    }
+
+    var nuevoVivo = {
+        plataforma: plat.toUpperCase(),
+        usuarioCanal: userInput,
+        titulo: titulo,
+        url: embedUrl,
+        canal: usuarioActualYT.nombre,
+        autorUid: usuarioActualYT.uid,
+        autorEmail: usuarioActualYT.email || '',
+        creado: Date.now()
+    };
+
+    if (db) {
+        db.collection('canales_en_vivo').doc(usuarioActualYT.uid + '_' + plat).set(nuevoVivo, { merge: true })
+            .then(function() {
+                alert('¡Listo! Tu canal de ' + nuevoVivo.plataforma + ' quedó vinculado. Aparecerá automáticamente en Inicio y Directos cada vez que transmitas.');
+                document.getElementById('vivoUsuarioCanal').value = '';
+                document.getElementById('vivoTitulo').value = '';
+                cerrar('mVivo');
+            })
+            .catch(function(err) {
+                alert('Error al guardar canal en vivo: ' + err.message);
+            });
+    }
+}
+
+function eliminarCanalEnVivoAuto(docId) {
+    if (!confirm('¿Eliminar este canal de la lista de directos automáticos?')) return;
+    if (db) {
+        db.collection('canales_en_vivo').doc(docId).delete()
+            .then(function() { alert('Canal en vivo eliminado.'); })
+            .catch(function(err) { alert('No se pudo eliminar: ' + err.message); });
+    }
+}
+
+function renderizarCanalesEnVivoAuto() {
+    var contenedor = document.getElementById('seccionCanalesEnVivoAuto');
+    var gridPrincipal = document.getElementById('listaVideos') || document.querySelector('.grid');
+    if (!gridPrincipal) return;
+
+    if (!contenedor) {
+        contenedor = document.createElement('div');
+        contenedor.id = 'seccionCanalesEnVivoAuto';
+        contenedor.style.cssText = 'margin-bottom:24px;';
+        gridPrincipal.parentNode.insertBefore(contenedor, gridPrincipal);
+    }
+
+    if (!canalesEnVivoAuto || canalesEnVivoAuto.length === 0) {
+        contenedor.innerHTML = '';
+        return;
+    }
+
+    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+
+    var html = '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
+        '<h3 style="margin:0; color:#ff4d4d; font-size:18px;">🔴 Canales Conectados en Vivo (' + canalesEnVivoAuto.length + ')</h3>' +
+        '<button onclick="abrir(\'mVivo\')" style="background:#d32f2f; color:#fff; font-size:12px; padding:6px 12px; border-radius:16px;">+ Conectar mi Directo</button>' +
+    '</div>' +
+    '<div class="grid">';
+
+    html += canalesEnVivoAuto.map(function(c) {
+        var puedeBorrar = esAdmin || (usuarioActualYT && c.autorUid === usuarioActualYT.uid);
+        return '<div class="card" style="border:1px solid #d32f2f;">' +
+            '<iframe src="' + escaparHTML(c.url) + '" allowfullscreen allow="autoplay; fullscreen"></iframe>' +
+            '<div class="card-body">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+                    '<span style="background:#d32f2f; color:#fff; font-size:11px; font-weight:bold; padding:2px 8px; border-radius:4px;">🔴 ' + escaparHTML(c.plataforma) + ' EN VIVO</span>' +
+                    '<span style="font-size:12px; color:#aaa;">@' + escaparHTML(c.usuarioCanal) + '</span>' +
+                '</div>' +
+                '<div class="card-title">' + escaparHTML(c.titulo) + '</div>' +
+                '<div style="font-size:12px; color:#aaa; margin-bottom:8px;">Canal: ' + escaparHTML(c.canal) + '</div>' +
+                (puedeBorrar ? '<button onclick="eliminarCanalEnVivoAuto(\'' + escaparHTML(c.docId) + '\')" style="background:#b71c1c; color:#fff; font-size:12px; padding:5px 10px;">🗑️ Quitar directo</button>' : '') +
+            '</div>' +
+        '</div>';
+    }).join('');
+
+    html += '</div><hr style="border:none; border-top:1px solid #333; margin:20px 0;">';
+    contenedor.innerHTML = html;
+}
+
+if (typeof db !== 'undefined' && db) {
+    db.collection('canales_en_vivo').orderBy('creado', 'desc').onSnapshot(function(snap) {
+        canalesEnVivoAuto = snap.docs.map(function(d) {
+            var data = d.data();
+            data.docId = d.id;
+            return data;
+        });
+        renderizarCanalesEnVivoAuto();
+    });
 }
 
 </script>
