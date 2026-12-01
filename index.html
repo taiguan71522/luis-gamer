@@ -347,9 +347,8 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
   var vidActivo = null;
   var db = null;
 
-    document.getElementById('uNombre').value = usuario;
+  document.getElementById('uNombre').value = usuario;
   document.getElementById('vCanal').value = usuario;
-  document.getElementById('dCanal').value = usuario;
   mostrarSubs();
   mostrarVideos();
 
@@ -426,9 +425,8 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
     localStorage.setItem('lg_u', usuario);
     document.getElementById('btnPerfil').innerText = '👤 ' + usuario;
     document.getElementById('vCanal').value = usuario;
-    document.getElementById('dCanal').value = usuario;
-    cerrar('mPerfil');
-  }
+     cerrar('mPerfil');
+ }
 
   // ---------- YouTube ----------
   // Devuelve el ID de 11 caracteres de cualquier enlace de YouTube (o null)
