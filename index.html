@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,184 +9,573 @@
   header { background-color: #202020; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; flex-wrap: wrap; gap: 10px; }
   .logo { font-size: 22px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
   .logo span { background: #ff0000; padding: 4px 10px; border-radius: 6px; font-size: 16px; }
-  input, select, textarea { background: #0d0d0d; color: #fff; border: 1px solid #555; padding: 9px 12px; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; }
-  button { background: #333; color: #fff; border: 1px solid #555; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  input, select, textarea { background: #0d0d0d; color: #fff; border: 1px solid #555; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+  button { background: #333; color: #fff; border: 1px solid #555; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; }
   button:hover { background: #444; }
-  .btn-red { background: #cc0000; border-color: #ff4444; }
-  .btn-blue { background: #1e3a5f; color: #7cc0ff; border-color: #3b6ea5; }
-  .btn-primary { background: #3ea6ff; color: #000; border: none; }
+  .btn-rojo { background: #cc0000; border-color: #ff4444; }
+  .btn-azul { background: #1e3a5f; color: #7cc0ff; border-color: #3b6ea5; }
+  .btn-principal { background: #3ea6ff; color: #000; border: none; }
   .layout { display: flex; min-height: 90vh; }
-  aside { width: 240px; background: #1b1b1b; padding: 15px; border-right: 1px solid #333; flex-shrink: 0; }
+  aside { width: 230px; background: #1b1b1b; padding: 15px; border-right: 1px solid #333; }
   .menu-btn { padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 5px; }
-  .menu-btn:hover, .active { background: #333; }
+  .menu-btn:hover, .activo { background: #333; }
   main { flex: 1; padding: 20px; }
   .chips { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-  .chip { background: #2a2a2a; padding: 6px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #444; font-size: 14px; }
-  .chip.active { background: #fff; color: #000; font-weight: bold; }
-  .empty { background: #1e1e1e; border: 2px dashed #555; border-radius: 12px; padding: 50px 20px; text-align: center; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
-  .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-  .card iframe, .card video { width: 100%; height: 185px; border: none; background: #000; object-fit: cover; }
-  .card-body { padding: 12px; display: flex; flex-direction: column; flex: 1; }
-  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 99; padding: 15px; box-sizing: border-box; }
-  .modal-box { background: #222; border: 1px solid #555; padding: 20px; border-radius: 10px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; max-height: 90vh; overflow-y: auto; }
-  .badge-online { font-size: 11px; color: #4caf50; margin-left: 6px; }
-  .follow-box { background: #252525; padding: 12px; border-radius: 10px; border: 1px solid #383838; text-align: center; margin-top: 10px; }
-  .actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: auto; padding-top: 10px; border-top: 1px solid #333; }
-  .actions-grid button { padding: 6px 4px; font-size: 12px; border-radius: 6px; }
+  .chip { background: #2a2a2a; padding: 6px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #444; }
+  .chip.activo { background: #fff; color: #000; font-weight: bold; }
+  .vacio { background: #1e1e1e; border: 2px dashed #555; border-radius: 12px; padding: 50px 20px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; overflow: hidden; }
+  .card iframe { width: 100%; height: 180px; border: none; background: #000; }
+  .card-body { padding: 12px; }
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 99; }
+  .modal-box { background: #222; border: 1px solid #555; padding: 20px; border-radius: 10px; width: 90%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+  .badge-online { font-size: 11px; color: #4caf50; margin-left: 8px; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo"><span>▶</span> Luis Gamer <small id="cloudStatus" class="badge-online">● Online</small></div>
-  <input type="text" id="searchInput" placeholder="Search videos..." onkeyup="renderVideos()" style="width: 260px;">
+  <div class="logo"><span>▶</span> Luis Gamer <small id="estadoNube" class="badge-online">● Conectando...</small></div>
+  <input type="text" id="buscador" placeholder="Buscar videos..." onkeyup="mostrarVideos()" style="width: 280px;">
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <button class="btn-blue" onclick="openModal('mAds')">📢 Ads</button>
-    <button class="btn-red" onclick="checkAccess('mLive')">🔴 Go Live</button>
-    <button onclick="checkAccess('mUpload')">➕ Upload Video</button>
-    <button id="btnAccount" onclick="openModal('mAccount')">👤 Sign In</button>
+    <button class="btn-azul" onclick="abrir('mAnuncios')">📢 Anuncios</button>
+    <button class="btn-rojo" onclick="abrir('mVivo')">🔴 En Vivo</button>
+    <button onclick="abrir('mSubir')">➕ Agregar Video</button>
+    <button id="btnPerfil" onclick="abrir('mPerfil')">👤 Luis Gamer</button>
   </div>
 </header>
 
 <div class="layout">
   <aside>
-    <div class="menu-btn active" onclick="filterCategory('All', this)">🏠 Home</div>
-    <div class="menu-btn" onclick="filterCategory('Shorts', this)">🎬 Shorts</div>
-    <div class="menu-btn" onclick="filterCategory('Live', this)">🔴 Live</div>
+    <div class="menu-btn activo" onclick="filtrarCat('Todo', this)">🏠 Inicio</div>
+    <div class="menu-btn" onclick="filtrarCat('Shorts', this)">🎬 Shorts</div>
+    <div class="menu-btn" onclick="filtrarCat('En directo', this)">🔴 Directos</div>
     <hr style="border-color:#333; margin:15px 0;">
-
-    <div class="follow-box">
-      <div style="font-weight:bold; font-size:15px; margin-bottom:4px;">Luis Gamer Channel</div>
-      <div id="followersCount" style="font-size:12px; color:#aaa; margin-bottom:10px;">0 followers</div>
-      <button id="btnFollowChannel" onclick="toggleFollowMain()" style="width:100%;">➕ Follow channel</button>
-    </div>
+    <div style="font-size:12px; color:#aaa; margin-bottom:10px;">CANALES SEGUIDOS</div>
+    <button id="btnSeguirPrincipal" onclick="toggleSub('Luis Gamer')" style="width:100%; margin-bottom:10px; font-size:13px;">➕ Seguir canal Luis Gamer</button>
+    <div id="boxSubs" style="font-size:13px; color:#888;">No sigues ningún canal aún</div>
   </aside>
 
   <main>
     <div class="chips">
-      <div class="chip active" onclick="filterCategory('All', this)">All</div>
-      <div class="chip" onclick="filterCategory('Gaming', this)">Gaming</div>
-      <div class="chip" onclick="filterCategory('Live', this)">Live</div>
-      <div class="chip" onclick="filterCategory('Shorts', this)">Shorts</div>
-      <div class="chip" onclick="filterCategory('Music', this)">Music</div>
+      <div class="chip activo" onclick="filtrarCat('Todo', this)">Todo</div>
+      <div class="chip" onclick="filtrarCat('Videojuegos', this)">Videojuegos</div>
+      <div class="chip" onclick="filtrarCat('En directo', this)">En directo</div>
+      <div class="chip" onclick="filtrarCat('Shorts', this)">Shorts</div>
+      <div class="chip" onclick="filtrarCat('Música', this)">Música</div>
     </div>
 
-    <div id="emptyBox" class="empty">
-      <h2 id="statusText">No videos yet</h2>
-      <p style="color:#bbb; margin: 10px 0 20px;">Sign in to upload your own MP4 videos or share YouTube links.</p>
-      <button class="btn-primary" onclick="checkAccess('mUpload')">➕ Upload First Video</button>
+    <div id="cajaVacia" class="vacio">
+      <h2 id="txtEstado">No hay videos todavía</h2>
+      <p style="color:#bbb; margin: 10px 0 20px;">Agrega tu primer video usando un enlace de YouTube sin gastar espacio.</p>
+      <button class="btn-principal" onclick="abrir('mSubir')">➕ Agregar Video Ahora</button>
     </div>
 
-    <div id="videoList" class="grid"></div>
+    <div id="listaVideos" class="grid"></div>
   </main>
 </div>
 
-<div id="mUpload" class="modal">
+<!-- MODAL SUBIR VIDEO -->
+<div id="mSubir" class="modal">
   <div class="modal-box">
-    <h3>➕ Upload Video</h3>
-    <input type="text" id="vTitle" placeholder="Video title">
+    <h3>➕ Agregar Video</h3>
+    <input type="text" id="vTitulo" placeholder="Título del video">
     <select id="vCat">
-      <option value="Gaming">Gaming</option>
+      <option value="Videojuegos">Videojuegos</option>
       <option value="Shorts">Shorts</option>
-      <option value="Music">Music</option>
+      <option value="Música">Música</option>
     </select>
-    <select id="vType" onchange="toggleUploadType()">
-      <option value="file">Upload own video file (MP4)</option>
-      <option value="youtube">Paste YouTube link</option>
-    </select>
-    <div id="boxFile">
-      <input type="file" id="vFile" accept="video/*">
-      <small style="color:#aaa; font-size:11px;">Select a video from your phone or PC.</small>
-    </div>
-    <div id="boxYoutube" style="display:none;">
-      <input type="text" id="vLink" placeholder="Paste YouTube link here">
-    </div>
-    <div id="uploadProgress" style="display:none; color:#3ea6ff; font-size:13px; font-weight:bold;">Uploading video, please wait...</div>
-    <button class="btn-primary" id="btnPubVideo" onclick="saveVideo(false)">Publish Video</button>
-    <button onclick="closeModal('mUpload')">Cancel</button>
+    <input type="text" id="vCanal" value="Luis Gamer" placeholder="Nombre del canal">
+    <input type="text" id="vLink" placeholder="Pega aquí el enlace de YouTube">
+    <button class="btn-principal" onclick="guardarVideo(false)">Publicar Video</button>
+    <button onclick="cerrar('mSubir')">Cancelar</button>
   </div>
 </div>
 
-<div id="mLive" class="modal">
+<!-- MODAL EN VIVO -->
+<div id="mVivo" class="modal">
   <div class="modal-box">
-    <h3>🔴 Stream Live</h3>
-    <input type="text" id="dTitle" placeholder="Live stream title">
-    <input type="text" id="dLink" placeholder="Paste YouTube Live link">
-    <button class="btn-red" onclick="saveVideo(true)">Publish Live</button>
-    <button onclick="closeModal('mLive')">Cancel</button>
+    <h3>🔴 Iniciar En Vivo</h3>
+    <input type="text" id="dTitulo" placeholder="Título del directo">
+    <input type="text" id="dCanal" value="Luis Gamer" placeholder="Nombre del canal">
+    <input type="text" id="dLink" placeholder="Pega el enlace de YouTube Live">
+    <button class="btn-rojo" onclick="guardarVideo(true)">Publicar Directo</button>
+    <button onclick="cerrar('mVivo')">Cancelar</button>
   </div>
 </div>
 
-<div id="mComments" class="modal">
+<!-- MODAL COMENTARIOS -->
+<div id="mComentarios" class="modal">
   <div class="modal-box">
-    <h3>💬 Comments</h3>
-    <div id="commentsList" style="max-height:180px; overflow-y:auto; background:#111; padding:10px; border-radius:6px; font-size:13px;"></div>
-    <input type="text" id="txtComment" placeholder="Write a comment...">
-    <button class="btn-primary" onclick="sendComment()">Post Comment</button>
-    <button onclick="closeModal('mComments')">Close</button>
+    <h3>💬 Comentarios</h3>
+    <div id="listaCom" style="max-height:180px; overflow-y:auto; background:#111; padding:10px; border-radius:6px; font-size:13px;"></div>
+    <input type="text" id="txtCom" placeholder="Escribe un comentario...">
+    <button class="btn-principal" onclick="enviarCom()">Comentar</button>
+    <button onclick="cerrar('mComentarios')">Cerrar</button>
   </div>
 </div>
 
-<div id="mAds" class="modal">
+<!-- MODAL ANUNCIOS -->
+<div id="mAnuncios" class="modal">
   <div class="modal-box">
-    <h3>📢 Advertising Contact</h3>
-    <input type="text" id="aCompany" placeholder="Your name or company">
-    <input type="text" id="aContact" placeholder="WhatsApp or Email">
-    <textarea id="aDetails" rows="3" placeholder="Ad details..."></textarea>
-    <button class="btn-primary" onclick="sendAd()">Send Request</button>
-    <button onclick="closeModal('mAds')">Close</button>
+    <h3>📢 Contacto para Anuncios</h3>
+    <input type="text" id="aEmpresa" placeholder="Tu nombre o empresa">
+    <input type="text" id="aContacto" placeholder="WhatsApp o Correo">
+    <textarea id="aDetalle" rows="3" placeholder="Detalles del anuncio..."></textarea>
+    <button class="btn-principal" onclick="enviarAnuncio()">Enviar Solicitud</button>
+    <button onclick="cerrar('mAnuncios')">Cerrar</button>
   </div>
 </div>
 
-<div id="mAccount" class="modal">
+<!-- MODAL PERFIL -->
+<div id="mPerfil" class="modal">
   <div class="modal-box">
-    <div id="guestView" style="display:flex; flex-direction:column; gap:10px;">
-      <h3>👤 User Account</h3>
-      <input type="text" id="authName" placeholder="Your channel name (for sign up)">
-      <input type="email" id="authEmail" placeholder="Email address">
-      <input type="password" id="authPass" placeholder="Password (min 6 characters)">
-      <button class="btn-primary" onclick="signInUser()">Sign In</button>
-      <button onclick="registerUser()">Create New Account</button>
-    </div>
-    <div id="loggedView" style="display:none; flex-direction:column; gap:10px; text-align:center;">
-      <h3>✅ Signed In</h3>
-      <p id="currentUserInfo" style="color:#ccc; font-size:14px;"></p>
-      <button class="btn-red" onclick="signOutUser()">🚪 Sign Out</button>
-    </div>
-    <button onclick="closeModal('mAccount')">Close Window</button>
+    <h3>👤 Tu Nombre</h3>
+    <input type="text" id="uNombre" value="Luis Gamer">
+    <button class="btn-principal" onclick="cambiarUsuario()">Guardar</button>
+    <button onclick="cerrar('mPerfil')">Cerrar</button>
   </div>
 </div>
 
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-
+<!-- SDK de Firebase (versión compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-  var videos = [];
-  var currentUser = null;
-  var currentCat = 'All';
-  var activeVidId = null;
-  var isFollowing = localStorage.getItem('lg_following') === 'yes';
-  var followersTotal = 0;
+  // 1. Variables y funciones de interfaz (siempre activas)
+  var videos = leerLocal('lg_v');
+  var subs = leerLocal('lg_s');
+  var usuario = localStorage.getItem('lg_u') || 'Luis Gamer';
+  var catActual = 'Todo';
+  var vidActivo = null;
+  var db = null;
 
-  var firebaseConfig = {
-authDomain: "://firebaseapp.com",
-   
-    projectId: "luis-gamer-1522",
-    storageBucket: "luis-gamer-1522.firebasestorage.app",
-    messagingSenderId: "693908287786",
-    appId: "1:693908287786:web:95275f2285ef9db20aee53"
-  };
+  document.getElementById('btnPerfil').innerText = '👤 ' + usuario;
+  document.getElementById('uNombre').value = usuario;
+  document.getElementById('vCanal').value = usuario;
+  document.getElementById('dCanal').value = usuario;
+  mostrarSubs();
+  mostrarVideos();
 
-  firebase.initializeApp(firebaseConfig);
-  var db = firebase.firestore();
-  var auth = firebase.auth();
-  var storage = firebase.storage();
+  function leerLocal(clave) {
+    try {
+      var datos = JSON.parse(localStorage.getItem(clave) || '[]');
+      return Array.isArray(datos) ? datos : [];
+    } catch (e) {
+      return [];
+    }
+  }
 
-  auth.onAuthStateChanged(function(user) {
-    currentUser = user;
-    if (user) {
-      var name = user.displayName || user.email.split('@').shift();
+  function guardarLocal() {
+    localStorage.setItem('lg_v', JSON.stringify(videos));
+  }
+
+  function escaparHTML(texto) {
+    return String(texto == null ? '' : texto)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function claveVideo(v) {
+    return v.docId || v.id;
+  }
+
+  function buscarVideo(clave) {
+    for (var i = 0; i < videos.length; i++) {
+      if (claveVideo(videos[i]) === clave) return videos[i];
+    }
+    return null;
+  }
+
+  // ---------- Modales ----------
+  function abrir(id) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    m.style.display = 'flex';
+    var primerCampo = m.querySelector('input, textarea');
+    if (primerCampo) setTimeout(function () { primerCampo.focus(); }, 50);
+  }
+
+  function cerrar(id) {
+    var m = document.getElementById(id);
+    if (m) m.style.display = 'none';
+    if (id === 'mComentarios') vidActivo = null;
+  }
+
+  // Cerrar al hacer clic fuera de la caja o con la tecla Escape
+  Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
+    m.addEventListener('click', function (e) {
+      if (e.target === m) cerrar(m.id);
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
+        if (m.style.display === 'flex') cerrar(m.id);
+      });
+    }
+  });
+
+  // ---------- Perfil ----------
+  function cambiarUsuario() {
+    var n = document.getElementById('uNombre').value.trim();
+    if (!n) {
+      alert('Escribe un nombre.');
+      return;
+    }
+    usuario = n;
+    localStorage.setItem('lg_u', usuario);
+    document.getElementById('btnPerfil').innerText = '👤 ' + usuario;
+    document.getElementById('vCanal').value = usuario;
+    document.getElementById('dCanal').value = usuario;
+    cerrar('mPerfil');
+  }
+
+  // ---------- YouTube ----------
+  // Devuelve el ID de 11 caracteres de cualquier enlace de YouTube (o null)
+  function extraerIdYT(url) {
+    url = (url || '').trim();
+    if (/^[A-Za-z0-9_-]{11}$/.test(url)) return url; // ya es un ID
+    var patrones = [
+      /youtu\.be\/([A-Za-z0-9_-]{11})/,
+      /[?&]v=([A-Za-z0-9_-]{11})/,
+      /\/shorts\/([A-Za-z0-9_-]{11})/,
+      /\/live\/([A-Za-z0-9_-]{11})/,
+      /\/embed\/([A-Za-z0-9_-]{11})/,
+      /\/v\/([A-Za-z0-9_-]{11})/
+    ];
+    for (var i = 0; i < patrones.length; i++) {
+      var r = url.match(patrones[i]);
+      if (r) return r[1];
+    }
+    return null;
+  }
+
+  // Devuelve la URL para insertar el video en un iframe (o null)
+  function extraerYT(url) {
+    var id = extraerIdYT(url);
+    return id ? 'https://www.youtube.com/embed/' + id : null;
+  }
+
+  // ---------- Publicar videos ----------
+  function guardarVideo(esVivo) {
+    var pre = esVivo ? 'd' : 'v';
+    var titulo = document.getElementById(pre + 'Titulo').value.trim();
+    var canal = document.getElementById(pre + 'Canal').value.trim() || usuario;
+    var link = document.getElementById(pre + 'Link').value.trim();
+    var cat = esVivo ? 'En directo' : document.getElementById('vCat').value;
+
+    if (!titulo) {
+      alert('Escribe un título.');
+      return;
+    }
+    var ytId = extraerIdYT(link);
+    if (!ytId) {
+      alert('El enlace de YouTube no es válido. Ejemplos válidos:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX\nhttps://www.youtube.com/shorts/XXXXXXXXXXX\nhttps://www.youtube.com/live/XXXXXXXXXXX');
+      return;
+    }
+
+    var nuevo = {
+      titulo: titulo,
+      canal: canal,
+      cat: cat,
+      ytId: ytId,
+      embed: 'https://www.youtube.com/embed/' + ytId,
+      vivo: !!esVivo,
+      autor: usuario,
+      comentarios: [],
+      creado: Date.now()
+    };
+
+    // Limpiar y cerrar el formulario
+    document.getElementById(pre + 'Titulo').value = '';
+    document.getElementById(pre + 'Link').value = '';
+    cerrar(esVivo ? 'mVivo' : 'mSubir');
+
+    if (db) {
+      db.collection('videos').add(nuevo).catch(function () {
+        pasarAModoLocal();
+        guardarVideoLocal(nuevo);
+      });
+    } else {
+      guardarVideoLocal(nuevo);
+    }
+  }
+
+  function guardarVideoLocal(v) {
+    v.id = 'v' + Date.now() + Math.random().toString(36).slice(2, 7);
+    videos.unshift(v);
+    guardarLocal();
+    mostrarVideos();
+  }
+
+  function pasarAModoLocal() {
+    db = null;
+    videos = leerLocal('lg_v');
+    document.getElementById('estadoNube').innerText = '● Modo local';
+    document.getElementById('estadoNube').style.color = '#ffb74d';
+    mostrarVideos();
+  }
+
+  // ---------- Mostrar / filtrar ----------
+  function filtrarCat(cat, el) {
+    catActual = cat;
+    Array.prototype.forEach.call(document.querySelectorAll('.chip, .menu-btn'), function (b) {
+      var onclick = b.getAttribute('onclick') || '';
+      b.classList.toggle('activo', onclick.indexOf("'" + cat + "'") !== -1);
+    });
+    if (el) el.classList.add('activo');
+    mostrarVideos();
+  }
+
+  function mostrarVideos() {
+    var texto = (document.getElementById('buscador').value || '').toLowerCase().trim();
+    var lista = videos.filter(function (v) {
+      var okCat = catActual === 'Todo' ||
+        v.cat === catActual ||
+        (catActual === 'En directo' && v.vivo);
+      var okTxt = !texto ||
+        String(v.titulo || '').toLowerCase().indexOf(texto) !== -1 ||
+        String(v.canal || '').toLowerCase().indexOf(texto) !== -1;
+      return okCat && okTxt;
+    });
+
+    var caja = document.getElementById('cajaVacia');
+    var grid = document.getElementById('listaVideos');
+
+    if (lista.length === 0) {
+      caja.style.display = 'block';
+      document.getElementById('txtEstado').innerText = videos.length === 0
+        ? 'No hay videos todavía'
+        : 'No se encontraron videos';
+      grid.innerHTML = '';
+      return;
+    }
+
+    caja.style.display = 'none';
+    grid.innerHTML = lista.map(function (v) {
+      var embed = v.embed || (v.ytId ? 'https://www.youtube.com/embed/' + v.ytId : extraerYT(v.url || v.link || ''));
+      var clave = escaparHTML(claveVideo(v));
+      var canal = escaparHTML(v.canal || 'Luis Gamer');
+      var sigue = subs.indexOf(v.canal) !== -1;
+      var nCom = (v.comentarios || []).length;
+      return '' +
+        '<div class="card">' +
+          (embed
+            ? '<iframe src="' + escaparHTML(embed) + '" title="' + escaparHTML(v.titulo) + '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'
+            : '<div style="height:180px;display:flex;align-items:center;justify-content:center;background:#000;color:#888;">Video no disponible</div>') +
+          '<div class="card-body">' +
+            '<div style="font-weight:bold; margin-bottom:6px;">' +
+              (v.vivo ? '<span style="background:#cc0000;padding:2px 6px;border-radius:4px;font-size:11px;margin-right:6px;">EN VIVO</span>' : '') +
+              escaparHTML(v.titulo) +
+            '</div>' +
+            '<div style="font-size:13px; color:#aaa; margin-bottom:10px;">' + canal + ' · ' + escaparHTML(v.cat || '') + '</div>' +          '<div style="font-size:12px; color:#999; margin-bottom:8px;">👁️ ' + (v.vistas || 1) + ' vistas</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button data-accion="like" data-id="' + clave + '">👍 ' + (v.likes || 0) + '</button>' +
+            '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
+            '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
+            '<button data-accion="descargar" data-id="' + clave + '">⬇️ Bajar</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    }).join('');
+  }
+
+  // Botones dentro de las tarjetas (delegación de eventos)
+  document.getElementById('listaVideos').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-accion]');
+    if (!btn) return;
+    if (btn.dataset.accion === 'comentarios') abrirComentarios(btn.dataset.id);
+       if (btn.dataset.accion === 'like') darLike(btn.dataset.id);
+    if (btn.dataset.accion === 'compartir') compartirVideo(btn.dataset.id);
+    if (btn.dataset.accion === 'descargar') descargarVideo(btn.dataset.id);
+  });
+
+  function darLike(id) {
+    
+    if (!v) return;
+    v.likes = (v.likes || 0) + 1;
+    v.vistas = (v.vistas || 1) + 1;
+    mostrarVideos();
+    if (db && v.docId) {
+      db.collection('videos').doc(v.docId).update({
+        likes: firebase.firestore.FieldValue.increment(1),
+        vistas: firebase.firestore.FieldValue.increment(1)
+      });
+    }
+  }
+
+  function compartirVideo(id) {
+    var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
+    if (!v) return;
+    v.vistas = (v.vistas || 1) + 1;
+    mostrarVideos();
+    if (db && v.docId) db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
+    if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
+    alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
+  }
+
+  function descargarVideo(id) {
+    var v = videos.find(function(x) { return String(x.id) === String(id); });
+    if (!v) return;
+    if (v.ytId) {
+      window.open('https://youtube.com/watch?v=' + v.ytId, '_blank');
+    } else if (v.url) {
+      var a = document.createElement('a');
+      a.href = v.url;
+      a.target = '_blank';
+      a.download = (v.titulo || 'video') + '.mp4';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  }
+
+
+  // ---------- Suscripciones ----------
+  function toggleSub(canal) {
+    var i = subs.indexOf(canal);
+    if (i === -1) subs.push(canal);
+    else subs.splice(i, 1);
+    localStorage.setItem('lg_s', JSON.stringify(subs));
+    mostrarSubs();
+    mostrarVideos();
+  }
+
+  function mostrarSubs() {
+    var box = document.getElementById('boxSubs');
+    if (subs.length === 0) {
+      box.innerHTML = 'No sigues ningún canal aún';
+    } else {
+      box.innerHTML = subs.map(function (s) {
+        return '<div style="padding:6px 0; color:#ddd;">📺 ' + escaparHTML(s) + '</div>';
+      }).join('');
+    }
+    var btn = document.getElementById('btnSeguirPrincipal');
+    btn.innerText = subs.indexOf('Luis Gamer') !== -1
+      ? '✔ Siguiendo a Luis Gamer'
+      : '➕ Seguir canal Luis Gamer';
+  }
+
+  // ---------- Comentarios ----------
+  function abrirComentarios(clave) {
+    vidActivo = clave;
+    actualizarModalComentarios();
+    abrir('mComentarios');
+  }
+
+  function actualizarModalComentarios() {
+    var v = buscarVideo(vidActivo);
+    var caja = document.getElementById('listaCom');
+    var coms = (v && v.comentarios) || [];
+    if (coms.length === 0) {
+      caja.innerHTML = '<div style="color:#888;">Sé el primero en comentar.</div>';
+      return;
+    }
+    caja.innerHTML = coms.map(function (c) {
+      return '<div style="margin-bottom:8px;"><b>' + escaparHTML(c.autor) + ':</b> ' + escaparHTML(c.texto) + '</div>';
+    }).join('');
+    caja.scrollTop = caja.scrollHeight;
+  }
+
+  function enviarCom() {
+    var input = document.getElementById('txtCom');
+    var texto = input.value.trim();
+    var v = buscarVideo(vidActivo);
+    if (!texto || !v) return;
+
+    var com = { autor: usuario, texto: texto, fecha: Date.now() };
+    input.value = '';
+
+    if (db && v.docId) {
+      db.collection('videos').doc(v.docId).update({
+        comentarios: firebase.firestore.FieldValue.arrayUnion(com)
+      }).catch(function () {
+        alert('No se pudo guardar el comentario en la nube.');
+      });
+    } else {
+      v.comentarios = v.comentarios || [];
+      v.comentarios.push(com);
+      guardarLocal();
+      actualizarModalComentarios();
+      mostrarVideos();
+    }
+  }
+
+  document.getElementById('txtCom').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') enviarCom();
+  });
+
+  // ---------- Anuncios ----------
+  function enviarAnuncio() {
+    var empresa = document.getElementById('aEmpresa').value.trim();
+    var contacto = document.getElementById('aContacto').value.trim();
+    var detalle = document.getElementById('aDetalle').value.trim();
+    if (!empresa || !contacto) {
+      alert('Escribe tu nombre o empresa y un WhatsApp o correo de contacto.');
+      return;
+    }
+    var solicitud = { empresa: empresa, contacto: contacto, detalle: detalle, creado: Date.now() };
+
+    function terminar() {
+      document.getElementById('aEmpresa').value = '';
+      document.getElementById('aContacto').value = '';
+      document.getElementById('aDetalle').value = '';
+      cerrar('mAnuncios');
+      alert('¡Gracias! Tu solicitud de anuncio fue enviada.');
+    }
+
+    function guardarAnuncioLocal() {
+      var anuncios = leerLocal('lg_a');
+      anuncios.push(solicitud);
+      localStorage.setItem('lg_a', JSON.stringify(anuncios));
+      terminar();
+    }
+
+    if (db) {
+      db.collection('anuncios').add(solicitud).then(terminar).catch(guardarAnuncioLocal);
+    } else {
+      guardarAnuncioLocal();
+    }
+  }
+
+  // 2. Conexión segura a Firebase (si falla, la página sigue funcionando en modo local)
+  try {
+    if (typeof firebase === 'undefined') throw new Error('Firebase no cargó');
+    var firebaseConfig = {
+      apiKey: "AIzaSyAATe-4paLbvRzvWTTMfgTvv66iprsK_Gk",
+      authDomain: "luis-gamer-1522.firebaseapp.com",
+      projectId: "luis-gamer-1522",
+      storageBucket: "luis-gamer-1522.firebasestorage.app",
+      messagingSenderId: "693908287786",
+      appId: "1:693908287786:web:95275f2285ef9db20aee53"
+    };
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+
+    db.collection("videos").orderBy("creado", "desc").onSnapshot(function (snapshot) {
+      document.getElementById('estadoNube').innerText = '● En línea';
+      document.getElementById('estadoNube').style.color = '#4caf50';
+      videos = [];
+      snapshot.forEach(function (doc) {
+        var data = doc.data();
+        data.docId = doc.id;
+        videos.push(data);
+      });
+      mostrarVideos();
+      if (vidActivo) actualizarModalComentarios();
+    }, function (error) {
+      pasarAModoLocal();
+    });
+  } catch (e) {
+    pasarAModoLocal();
+  }
+</script>
+
+</body>
+</html>
