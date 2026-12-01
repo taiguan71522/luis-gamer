@@ -399,11 +399,16 @@
   function darLike(id) {
     var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
     if (!v) return;
-    if (v.liked) return;
+
+    var key = 'liked_' + String(v.docId || v.id);
+    if (localStorage.getItem(key) === '1' || v.liked) return;
+
+    localStorage.setItem(key, '1');
     v.liked = true;
     v.likes = (v.likes || 0) + 1;
     v.vistas = (v.vistas || 1) + 1;
     mostrarVideos();
+
     if (db && v.docId) {
         db.collection('videos').doc(v.docId).update({
             likes: firebase.firestore.FieldValue.increment(1),
@@ -411,6 +416,7 @@
         });
     }
 }
+
 
 
   function compartirVideo(id) {
@@ -454,13 +460,18 @@
 
   // ---------- Suscripciones ----------
   function toggleSub(canal) {
+    if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
+        alert('No puedes seguir tu propio canal como administrador.');
+        return;
+    }
     var i = subs.indexOf(canal);
-    if (i === -1) subs.push(canal);
-    else subs.splice(i, 1);
+    if (i !== -1) return;
+    subs.push(canal);
     localStorage.setItem('lg_s', JSON.stringify(subs));
     mostrarSubs();
     mostrarVideos();
-  }
+}
+
 
   function mostrarSubs() {
     var box = document.getElementById('boxSubs');
