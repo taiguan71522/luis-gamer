@@ -509,6 +509,37 @@ function compartirVideo(id) {
   }
 }
 
+
+function toggleSub(canal) {
+  if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
+    alert('No puedes seguir tu propio canal como administrador.');
+    return;
+  }
+  var i = subs.indexOf(canal);
+  if (i !== -1) return;
+  subs.push(canal);
+  localStorage.setItem('lg_s', JSON.stringify(subs));
+  mostrarSubs();
+  mostrarVideos();
+}
+
+function mostrarSubs() {
+  var box = document.getElementById('listaSubs');
+  if (box) {
+    box.innerHTML = subs.length === 0
+      ? '<div style="color:#666;font-size:12px;">No sigues ningún canal aún</div>'
+      : subs.map(function(s) { return '<div style="font-size:13px;padding:4px 0;">✅ ' + escaparHTML(s) + '</div>'; }).join('');
+  }
+  var btnP = document.getElementById('btnSeguirPrincipal');
+  if (btnP) {
+    var sigue = subs.indexOf('Luis Gamer') !== -1;
+    btnP.innerText = sigue ? '✔ Siguiendo a Luis Gamer' : '+ Seguir canal Luis Gamer';
+  }
+}
+
+
+
+
 // ---------- Comentarios (Con Editar, Ocultar y Eliminar) ----------
 function abrirComentarios(clave) {
   vidActivo = clave;
