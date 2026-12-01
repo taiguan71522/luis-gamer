@@ -31,6 +31,26 @@
   .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 99; }
   .modal-box { background: #222; border: 1px solid #555; padding: 20px; border-radius: 10px; width: 90%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
   .badge-online { font-size: 11px; color: #4caf50; margin-left: 8px; }
+
+/* Estilos del Menú Perfil estilo YouTube */
+.perfil-wrap { position: relative; display: inline-block; }
+.avatar-btn { width: 38px; height: 38px; border-radius: 50%; background: #ff0000; color: #fff; font-weight: bold; border: 2px solid #444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; overflow: hidden; padding: 0; }
+.avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+.yt-menu { display: none; position: absolute; right: 0; top: 46px; width: 300px; background: #282828; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 9999; border: 1px solid #3e3e3e; overflow: hidden; text-align: left; font-size: 14px; }
+.yt-menu.activo { display: block; }
+.yt-head { display: flex; gap: 12px; padding: 16px; border-bottom: 1px solid #3e3e3e; align-items: center; }
+.yt-head-avatar { width: 44px; height: 44px; border-radius: 50%; background: #ff0000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; flex-shrink: 0; overflow: hidden; }
+.yt-head-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.yt-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; cursor: pointer; transition: background 0.15s; }
+.yt-item:hover { background: #3e3e3e; }
+.yt-item-izq { display: flex; align-items: center; gap: 12px; }
+.yt-sep { height: 1px; background: #3e3e3e; margin: 4px 0; }
+body.tema-claro { background-color: #f9f9f9 !important; color: #111111 !important; }
+body.tema-claro header { background-color: #ffffff !important; border-bottom-color: #ddd !important; }
+body.tema-claro .yt-menu { background: #ffffff; color: #111111; border-color: #ddd; }
+body.tema-claro .yt-item:hover { background: #f0f0f0; }
+
+
 </style>
 </head>
 <body>
@@ -42,7 +62,49 @@
     <button class="btn-azul" onclick="abrir('mAnuncios')">📢 Anuncios</button>
     <button class="btn-rojo" onclick="abrir('mVivo')">🔴 En Vivo</button>
     <button onclick="abrir('mSubir')">➕ Agregar Video</button>
-    <button id="btnPerfil" onclick="abrir('mPerfil')">👤 Luis Gamer</button>
+    <div class="perfil-wrap">
+  <button id="btnPerfil" class="avatar-btn" onclick="toggleMenuYT(event)" title="Cuenta">👤</button>
+  <div id="menuYT" class="yt-menu">
+    <div class="yt-head">
+      <div class="yt-head-avatar" id="ytAvatarGrande">👤</div>
+      <div>
+        <div id="ytNombreCanal" style="font-weight:bold;">Invitado</div>
+        <div id="ytHandleCanal" style="color:#aaa; font-size:12px;">@invitado</div>
+        <a href="javascript:void(0)" onclick="verMiCanal()" style="color:#3ea6ff; font-size:13px; text-decoration:none; display:inline-block; margin-top:4px;">Ver tu canal</a>
+      </div>
+    </div>
+    <div class="yt-item" onclick="abrirModalCanal()"><div class="yt-item-izq"><span>➕</span> <span id="txtCrearEditarCanal">Crear tu canal / Iniciar sesión</span></div></div>
+    <div class="yt-item" onclick="cambiarCuentaYT()"><div class="yt-item-izq"><span>🔄</span> <span>Cambiar de cuenta</span></div><span>›</span></div>
+    <div class="yt-item" onclick="alert('Centro Familiar: Control parental activo.')"><div class="yt-item-izq"><span>👨‍👩‍👧</span> <span>Centro Familiar</span></div></div>
+    <div class="yt-item" id="btnCerrarSesionYT" style="display:none;" onclick="cerrarSesionYT()"><div class="yt-item-izq"><span>🚪</span> <span>Cerrar sesión</span></div></div>
+    <div class="yt-sep"></div>
+    <div class="yt-item" onclick="cerrarMenuYT(); abrir('mSubir');"><div class="yt-item-izq"><span>🎬</span> <span>Luis Gamer Studio (Subir)</span></div></div>
+    <div class="yt-item" onclick="cerrarMenuYT(); abrir('mPerfil');"><div class="yt-item-izq"><span>💲</span> <span>Suscripciones y perfil</span></div></div>
+    <div class="yt-sep"></div>
+    <div class="yt-item" onclick="alert('Tus datos están protegidos en Firebase.')"><div class="yt-item-izq"><span>🛡️</span> <span>Tus datos en Luis Gamer</span></div></div>
+    <div class="yt-item" onclick="cambiarTemaYT()"><div class="yt-item-izq"><span>🌙</span> <span id="txtTemaYT">Aspecto: Oscuro</span></div><span>›</span></div>
+    <div class="yt-item" onclick="cambiarIdiomaYT()"><div class="yt-item-izq"><span>🌐</span> <span id="txtIdiomaYT">Idioma: Español</span></div><span>›</span></div>
+    <div class="yt-item" onclick="cambiarRestringidoYT()"><div class="yt-item-izq"><span>🔒</span> <span id="txtRestringidoYT">Modo Restringido: desactivado</span></div><span>›</span></div>
+    <div class="yt-item" onclick="cambiarUbicacionYT()"><div class="yt-item-izq"><span>📍</span> <span id="txtUbicacionYT">Ubicación: Rep. Dominicana</span></div><span>›</span></div>
+  </div>
+</div>
+
+<!-- Ventana para que cada integrante cree su canal o inicie sesión -->
+<div id="mCrearCanal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:10000; align-items:center; justify-content:center;">
+  <div style="background:#222; color:#fff; padding:22px; border-radius:12px; width:90%; max-width:380px; border:1px solid #444;">
+    <h3 style="margin-top:0;">Tu Canal en Luis Gamer</h3>
+    <input type="text" id="regNombreCanal" placeholder="Nombre de tu canal (ej. Carlos Gaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
+    <input type="text" id="regHandle" placeholder="@usuario (ej. @carlosgaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
+    <input type="text" id="regFoto" placeholder="URL de tu foto de perfil (opcional)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
+    <input type="email" id="regEmail" placeholder="Correo electrónico" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
+    <input type="password" id="regPass" placeholder="Contraseña (mínimo 6 caracteres)" style="width:100%; padding:10px; margin-bottom:14px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button onclick="document.getElementById('mCrearCanal').style.display='none'" style="background:#444;">Cancelar</button>
+      <button class="btn-azul" onclick="guardarOEntrarCanal()">Entrar / Crear Canal</button>
+    </div>
+  </div>
+</div>
+
   </div>
 </header>
 
@@ -138,10 +200,11 @@
   </div>
 </div>
 
-<!-- SDK de Firebase (versión compat) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+<script>
+['firebase-app-compat.js', 'firebase-firestore-compat.js', 'firebase-auth-compat.js'].forEach(function(archivo) {
+  document.write('<scr' + 'ipt src="https://www.gstatic.com/firebasejs/10.12.2/' + archivo + '"></scr' + 'ipt>');
+});
+</script>
 <script>
   // 1. Variables y funciones de interfaz (siempre activas)
   var videos = leerLocal('lg_v');
@@ -151,8 +214,7 @@
   var vidActivo = null;
   var db = null;
 
-  document.getElementById('btnPerfil').innerText = '👤 ' + usuario;
-  document.getElementById('uNombre').value = usuario;
+    document.getElementById('uNombre').value = usuario;
   document.getElementById('vCanal').value = usuario;
   document.getElementById('dCanal').value = usuario;
   mostrarSubs();
@@ -601,6 +663,161 @@
   } catch (e) {
     pasarAModoLocal();
   }
+// ---------- Menú Estilo YouTube y Creación de Canales ----------
+var usuarioActualYT = JSON.parse(localStorage.getItem('lg_usuario_yt') || 'null');
+
+function toggleMenuYT(e) {
+    if (e) e.stopPropagation();
+    var m = document.getElementById('menuYT');
+    if (m) m.classList.toggle('activo');
+}
+function cerrarMenuYT() {
+    var m = document.getElementById('menuYT');
+    if (m) m.classList.remove('activo');
+}
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.perfil-wrap')) cerrarMenuYT();
+});
+
+function actualizarUIUsuarioYT() {
+    var btn = document.getElementById('btnPerfil');
+    var avG = document.getElementById('ytAvatarGrande');
+    var nom = document.getElementById('ytNombreCanal');
+    var han = document.getElementById('ytHandleCanal');
+    var btnSalir = document.getElementById('btnCerrarSesionYT');
+    var txtCrear = document.getElementById('txtCrearEditarCanal');
+
+    if (usuarioActualYT) {
+        var inicial = (usuarioActualYT.nombre || 'U').charAt(0).toUpperCase();
+        var contenidoAvatar = usuarioActualYT.foto ? '<img src="' + usuarioActualYT.foto + '">' : inicial;
+        if (btn) btn.innerHTML = contenidoAvatar;
+        if (avG) avG.innerHTML = contenidoAvatar;
+        if (nom) nom.innerText = usuarioActualYT.nombre;
+        if (han) han.innerText = usuarioActualYT.handle || '@usuario';
+        if (btnSalir) btnSalir.style.display = 'flex';
+        if (txtCrear) txtCrear.innerText = 'Editar datos de mi canal';
+    } else {
+        if (btn) btn.innerHTML = '👤';
+        if (avG) avG.innerHTML = '👤';
+        if (nom) nom.innerText = 'Invitado';
+        if (han) han.innerText = '@invitado';
+        if (btnSalir) btnSalir.style.display = 'none';
+        if (txtCrear) txtCrear.innerText = 'Crear tu canal / Iniciar sesión';
+    }
+}
+
+function abrirModalCanal() {
+    cerrarMenuYT();
+    if (usuarioActualYT) {
+        document.getElementById('regNombreCanal').value = usuarioActualYT.nombre || '';
+        document.getElementById('regHandle').value = usuarioActualYT.handle || '';
+        document.getElementById('regFoto').value = usuarioActualYT.foto || '';
+        document.getElementById('regEmail').value = usuarioActualYT.email || '';
+    }
+    document.getElementById('mCrearCanal').style.display = 'flex';
+}
+
+function guardarOEntrarCanal() {
+    var nombre = document.getElementById('regNombreCanal').value.trim();
+    var handle = document.getElementById('regHandle').value.trim();
+    var foto = document.getElementById('regFoto').value.trim();
+    var email = document.getElementById('regEmail').value.trim();
+    var pass = document.getElementById('regPass').value.trim();
+
+    if (!email || pass.length < 6) {
+        alert('Escribe un correo válido y una contraseña de al menos 6 caracteres.');
+        return;
+    }
+    if (!nombre) nombre = email.split('@')[0];
+    if (!handle) handle = '@' + nombre.toLowerCase().replace(/\s+/g, '');
+    if (handle.charAt(0) !== '@') handle = '@' + handle;
+
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().signInWithEmailAndPassword(email, pass)
+            .then(function(cred) {
+                return db.collection('canales').doc(cred.user.uid).get().then(function(doc) {
+                    var datos = doc.exists ? doc.data() : { uid: cred.user.uid, nombre: nombre, handle: handle, foto: foto, email: email };
+                    if (document.getElementById('regNombreCanal').value.trim()) datos.nombre = nombre;
+                    if (document.getElementById('regHandle').value.trim()) datos.handle = handle;
+                    if (foto) datos.foto = foto;
+                    db.collection('canales').doc(cred.user.uid).set(datos, { merge: true });
+                    usuarioActualYT = datos;
+                    localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
+                    actualizarUIUsuarioYT();
+                    document.getElementById('mCrearCanal').style.display = 'none';
+                    alert('¡Bienvenido, ' + datos.nombre + '!');
+                });
+            })
+            .catch(function() {
+                firebase.auth().createUserWithEmailAndPassword(email, pass)
+                    .then(function(cred) {
+                        var datos = { uid: cred.user.uid, nombre: nombre, handle: handle, foto: foto, email: email };
+                        db.collection('canales').doc(cred.user.uid).set(datos);
+                        usuarioActualYT = datos;
+                        localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
+                        actualizarUIUsuarioYT();
+                        document.getElementById('mCrearCanal').style.display = 'none';
+                        alert('¡Canal creado con éxito: ' + nombre + '!');
+                    })
+                    .catch(function(err) { alert('Error: ' + err.message); });
+            });
+    } else {
+        usuarioActualYT = { nombre: nombre, handle: handle, foto: foto, email: email };
+        localStorage.setItem('lg_usuario_yt', JSON.stringify(usuarioActualYT));
+        actualizarUIUsuarioYT();
+        document.getElementById('mCrearCanal').style.display = 'none';
+    }
+}
+
+function cambiarCuentaYT() {
+    cerrarMenuYT();
+    document.getElementById('regEmail').value = '';
+    document.getElementById('regPass').value = '';
+    document.getElementById('mCrearCanal').style.display = 'flex';
+}
+
+function cerrarSesionYT() {
+    if (typeof firebase !== 'undefined' && firebase.auth) firebase.auth().signOut();
+    usuarioActualYT = null;
+    localStorage.removeItem('lg_usuario_yt');
+    actualizarUIUsuarioYT();
+    cerrarMenuYT();
+    alert('Sesión cerrada.');
+}
+
+function verMiCanal() {
+    cerrarMenuYT();
+    if (!usuarioActualYT) { abrirModalCanal(); return; }
+    var buscador = document.getElementById('buscador');
+    if (buscador) { buscador.value = usuarioActualYT.nombre; mostrarVideos(); }
+}
+
+function cambiarTemaYT() {
+    document.body.classList.toggle('tema-claro');
+    var claro = document.body.classList.contains('tema-claro');
+    document.getElementById('txtTemaYT').innerText = claro ? 'Aspecto: Claro' : 'Aspecto: Oscuro';
+}
+
+var idiomasYT = ['Español', 'English', 'Português'], idxIdioma = 0;
+function cambiarIdiomaYT() {
+    idxIdioma = (idxIdioma + 1) % idiomasYT.length;
+    document.getElementById('txtIdiomaYT').innerText = 'Idioma: ' + idiomasYT[idxIdioma];
+}
+
+var restringidoYT = false;
+function cambiarRestringidoYT() {
+    restringidoYT = !restringidoYT;
+    document.getElementById('txtRestringidoYT').innerText = 'Modo Restringido: ' + (restringidoYT ? 'activado' : 'desactivado');
+}
+
+var ubicacionesYT = ['Rep. Dominicana', 'México', 'Colombia', 'Estados Unidos', 'España'], idxUbic = 0;
+function cambiarUbicacionYT() {
+    idxUbic = (idxUbic + 1) % ubicacionesYT.length;
+    document.getElementById('txtUbicacionYT').innerText = 'Ubicación: ' + ubicacionesYT[idxUbic];
+}
+
+actualizarUIUsuarioYT();
+
 </script>
 
 </body>
