@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,18 +13,18 @@
   input, select, textarea { background: #0d0d0d; color: #fff; border: 1px solid #555; padding: 9px 12px; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; }
   button { background: #333; color: #fff; border: 1px solid #555; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 13px; }
   button:hover { background: #444; }
-  .btn-rojo { background: #cc0000; border-color: #ff4444; }
-  .btn-azul { background: #1e3a5f; color: #7cc0ff; border-color: #3b6ea5; }
-  .btn-principal { background: #3ea6ff; color: #000; border: none; }
+  .btn-red { background: #cc0000; border-color: #ff4444; }
+  .btn-blue { background: #1e3a5f; color: #7cc0ff; border-color: #3b6ea5; }
+  .btn-primary { background: #3ea6ff; color: #000; border: none; }
   .layout { display: flex; min-height: 90vh; }
   aside { width: 240px; background: #1b1b1b; padding: 15px; border-right: 1px solid #333; flex-shrink: 0; }
   .menu-btn { padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 5px; }
-  .menu-btn:hover, .activo { background: #333; }
+  .menu-btn:hover, .active { background: #333; }
   main { flex: 1; padding: 20px; }
   .chips { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
   .chip { background: #2a2a2a; padding: 6px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #444; font-size: 14px; }
-  .chip.activo { background: #fff; color: #000; font-weight: bold; }
-  .vacio { background: #1e1e1e; border: 2px dashed #555; border-radius: 12px; padding: 50px 20px; text-align: center; }
+  .chip.active { background: #fff; color: #000; font-weight: bold; }
+  .empty { background: #1e1e1e; border: 2px dashed #555; border-radius: 12px; padding: 50px 20px; text-align: center; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
   .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
   .card iframe, .card video { width: 100%; height: 185px; border: none; background: #000; object-fit: cover; }
@@ -32,134 +33,129 @@
   .modal-box { background: #222; border: 1px solid #555; padding: 20px; border-radius: 10px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; max-height: 90vh; overflow-y: auto; }
   .badge-online { font-size: 11px; color: #4caf50; margin-left: 6px; }
   .follow-box { background: #252525; padding: 12px; border-radius: 10px; border: 1px solid #383838; text-align: center; margin-top: 10px; }
-  .acciones-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: auto; padding-top: 10px; border-top: 1px solid #333; }
-  .acciones-grid button { padding: 6px 4px; font-size: 12px; border-radius: 6px; }
+  .actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: auto; padding-top: 10px; border-top: 1px solid #333; }
+  .actions-grid button { padding: 6px 4px; font-size: 12px; border-radius: 6px; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo"><span>▶</span> Luis Gamer <small id="estadoNube" class="badge-online">● En línea</small></div>
-  <input type="text" id="buscador" placeholder="Buscar videos..." onkeyup="mostrarVideos()" style="width: 260px;">
+  <div class="logo"><span>▶</span> Luis Gamer <small id="cloudStatus" class="badge-online">● Online</small></div>
+  <input type="text" id="searchInput" placeholder="Search videos..." onkeyup="renderVideos()" style="width: 260px;">
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <button class="btn-azul" onclick="abrir('mAnuncios')">📢 Anuncios</button>
-    <button class="btn-rojo" onclick="verificarAcceso('mVivo')">🔴 En Vivo</button>
-    <button onclick="verificarAcceso('mSubir')">➕ Subir Video</button>
-    <button id="btnCuenta" onclick="abrir('mCuenta')">👤 Iniciar Sesión</button>
+    <button class="btn-blue" onclick="openModal('mAds')">📢 Ads</button>
+    <button class="btn-red" onclick="checkAccess('mLive')">🔴 Go Live</button>
+    <button onclick="checkAccess('mUpload')">➕ Upload Video</button>
+    <button id="btnAccount" onclick="openModal('mAccount')">👤 Sign In</button>
   </div>
 </header>
 
 <div class="layout">
   <aside>
-    <div class="menu-btn activo" onclick="filtrarCat('Todo', this)">🏠 Inicio</div>
-    <div class="menu-btn" onclick="filtrarCat('Shorts', this)">🎬 Shorts</div>
-    <div class="menu-btn" onclick="filtrarCat('En directo', this)">🔴 Directos</div>
+    <div class="menu-btn active" onclick="filterCategory('All', this)">🏠 Home</div>
+    <div class="menu-btn" onclick="filterCategory('Shorts', this)">🎬 Shorts</div>
+    <div class="menu-btn" onclick="filterCategory('Live', this)">🔴 Live</div>
     <hr style="border-color:#333; margin:15px 0;">
 
     <div class="follow-box">
-      <div style="font-weight:bold; font-size:15px; margin-bottom:4px;">Canal Luis Gamer</div>
-      <div id="contSeguidores" style="font-size:12px; color:#aaa; margin-bottom:10px;">0 seguidores</div>
-      <button id="btnSeguirCanal" onclick="toggleSeguirPrincipal()" style="width:100%;">➕ Seguir canal</button>
+      <div style="font-weight:bold; font-size:15px; margin-bottom:4px;">Luis Gamer Channel</div>
+      <div id="followersCount" style="font-size:12px; color:#aaa; margin-bottom:10px;">0 followers</div>
+      <button id="btnFollowChannel" onclick="toggleFollowMain()" style="width:100%;">➕ Follow channel</button>
     </div>
   </aside>
 
   <main>
     <div class="chips">
-      <div class="chip activo" onclick="filtrarCat('Todo', this)">Todo</div>
-      <div class="chip" onclick="filtrarCat('Videojuegos', this)">Videojuegos</div>
-      <div class="chip" onclick="filtrarCat('En directo', this)">En directo</div>
-      <div class="chip" onclick="filtrarCat('Shorts', this)">Shorts</div>
-      <div class="chip" onclick="filtrarCat('Música', this)">Música</div>
+      <div class="chip active" onclick="filterCategory('All', this)">All</div>
+      <div class="chip" onclick="filterCategory('Gaming', this)">Gaming</div>
+      <div class="chip" onclick="filterCategory('Live', this)">Live</div>
+      <div class="chip" onclick="filterCategory('Shorts', this)">Shorts</div>
+      <div class="chip" onclick="filterCategory('Music', this)">Music</div>
     </div>
 
-    <div id="cajaVacia" class="vacio">
-      <h2 id="txtEstado">No hay videos todavía</h2>
-      <p style="color:#bbb; margin: 10px 0 20px;">Inicia sesión para subir tus propios videos (MP4) o compartir enlaces de YouTube.</p>
-      <button class="btn-principal" onclick="verificarAcceso('mSubir')">➕ Subir Primer Video</button>
+    <div id="emptyBox" class="empty">
+      <h2 id="statusText">No videos yet</h2>
+      <p style="color:#bbb; margin: 10px 0 20px;">Sign in to upload your own MP4 videos or share YouTube links.</p>
+      <button class="btn-primary" onclick="checkAccess('mUpload')">➕ Upload First Video</button>
     </div>
 
-    <div id="listaVideos" class="grid"></div>
+    <div id="videoList" class="grid"></div>
   </main>
 </div>
 
-<!-- MODAL SUBIR VIDEO (PROPIO MP4 O YOUTUBE) -->
-<div id="mSubir" class="modal">
+<div id="mUpload" class="modal">
   <div class="modal-box">
-    <h3>➕ Subir Video</h3>
-    <input type="text" id="vTitulo" placeholder="Título del video">
+    <h3>➕ Upload Video</h3>
+    <input type="text" id="vTitle" placeholder="Video title">
     <select id="vCat">
-      <option value="Videojuegos">Videojuegos</option>
+      <option value="Gaming">Gaming</option>
       <option value="Shorts">Shorts</option>
-      <option value="Música">Música</option>
+      <option value="Music">Music</option>
     </select>
-    <select id="vTipo" onchange="cambiarTipoSubida()">
-      <option value="archivo">Subir archivo de video propio (MP4)</option>
-      <option value="youtube">Pegar enlace de YouTube</option>
+    <select id="vType" onchange="toggleUploadType()">
+      <option value="file">Upload own video file (MP4)</option>
+      <option value="youtube">Paste YouTube link</option>
     </select>
-    <div id="boxArchivo">
-      <input type="file" id="vArchivo" accept="video/*">
-      <small style="color:#aaa; font-size:11px;">Selecciona un video desde tu celular o PC.</small>
+    <div id="boxFile">
+      <input type="file" id="vFile" accept="video/*">
+      <small style="color:#aaa; font-size:11px;">Select a video from your phone or PC.</small>
     </div>
     <div id="boxYoutube" style="display:none;">
-      <input type="text" id="vLink" placeholder="Pega aquí el enlace de YouTube">
+      <input type="text" id="vLink" placeholder="Paste YouTube link here">
     </div>
-    <div id="progresoSubida" style="display:none; color:#3ea6ff; font-size:13px; font-weight:bold;">Subiendo video, por favor espera...</div>
-    <button class="btn-principal" id="btnPubVideo" onclick="guardarVideo(false)">Publicar Video</button>
-    <button onclick="cerrar('mSubir')">Cancelar</button>
+    <div id="uploadProgress" style="display:none; color:#3ea6ff; font-size:13px; font-weight:bold;">Uploading video, please wait...</div>
+    <button class="btn-primary" id="btnPubVideo" onclick="saveVideo(false)">Publish Video</button>
+    <button onclick="closeModal('mUpload')">Cancel</button>
   </div>
 </div>
 
-<!-- MODAL EN VIVO -->
-<div id="mVivo" class="modal">
+<div id="mLive" class="modal">
   <div class="modal-box">
-    <h3>🔴 Transmitir En Vivo</h3>
-    <input type="text" id="dTitulo" placeholder="Título del directo">
-    <input type="text" id="dLink" placeholder="Pega el enlace de YouTube Live">
-    <button class="btn-rojo" onclick="guardarVideo(true)">Publicar Directo</button>
-    <button onclick="cerrar('mVivo')">Cancelar</button>
+    <h3>🔴 Stream Live</h3>
+    <input type="text" id="dTitle" placeholder="Live stream title">
+    <input type="text" id="dLink" placeholder="Paste YouTube Live link">
+    <button class="btn-red" onclick="saveVideo(true)">Publish Live</button>
+    <button onclick="closeModal('mLive')">Cancel</button>
   </div>
 </div>
 
-<!-- MODAL COMENTARIOS -->
-<div id="mComentarios" class="modal">
+<div id="mComments" class="modal">
   <div class="modal-box">
-    <h3>💬 Comentarios</h3>
-    <div id="listaCom" style="max-height:180px; overflow-y:auto; background:#111; padding:10px; border-radius:6px; font-size:13px;"></div>
-    <input type="text" id="txtCom" placeholder="Escribe un comentario...">
-    <button class="btn-principal" onclick="enviarCom()">Comentar</button>
-    <button onclick="cerrar('mComentarios')">Cerrar</button>
+    <h3>💬 Comments</h3>
+    <div id="commentsList" style="max-height:180px; overflow-y:auto; background:#111; padding:10px; border-radius:6px; font-size:13px;"></div>
+    <input type="text" id="txtComment" placeholder="Write a comment...">
+    <button class="btn-primary" onclick="sendComment()">Post Comment</button>
+    <button onclick="closeModal('mComments')">Close</button>
   </div>
 </div>
 
-<!-- MODAL ANUNCIOS -->
-<div id="mAnuncios" class="modal">
+<div id="mAds" class="modal">
   <div class="modal-box">
-    <h3>📢 Contacto para Anuncios</h3>
-    <input type="text" id="aEmpresa" placeholder="Tu nombre o empresa">
-    <input type="text" id="aContacto" placeholder="WhatsApp o Correo">
-    <textarea id="aDetalle" rows="3" placeholder="Detalles del anuncio..."></textarea>
-    <button class="btn-principal" onclick="enviarAnuncio()">Enviar Solicitud</button>
-    <button onclick="cerrar('mAnuncios')">Cerrar</button>
+    <h3>📢 Advertising Contact</h3>
+    <input type="text" id="aCompany" placeholder="Your name or company">
+    <input type="text" id="aContact" placeholder="WhatsApp or Email">
+    <textarea id="aDetails" rows="3" placeholder="Ad details..."></textarea>
+    <button class="btn-primary" onclick="sendAd()">Send Request</button>
+    <button onclick="closeModal('mAds')">Close</button>
   </div>
 </div>
 
-<!-- MODAL CUENTA (INICIAR SESION / REGISTRARSE / SALIR) -->
-<div id="mCuenta" class="modal">
+<div id="mAccount" class="modal">
   <div class="modal-box">
-    <div id="vistaInvitado" style="display:flex; flex-direction:column; gap:10px;">
-      <h3>👤 Cuenta de Usuario</h3>
-      <input type="text" id="authNombre" placeholder="Nombre de tu canal (solo para registrarte)">
-      <input type="email" id="authCorreo" placeholder="Correo electrónico">
-      <input type="password" id="authClave" placeholder="Contraseña (mínimo 6 caracteres)">
-      <button class="btn-principal" onclick="iniciarSesion()">Iniciar Sesión</button>
-      <button onclick="registrarUsuario()">Crear Cuenta Nueva</button>
+    <div id="guestView" style="display:flex; flex-direction:column; gap:10px;">
+      <h3>👤 User Account</h3>
+      <input type="text" id="authName" placeholder="Your channel name (for sign up)">
+      <input type="email" id="authEmail" placeholder="Email address">
+      <input type="password" id="authPass" placeholder="Password (min 6 characters)">
+      <button class="btn-primary" onclick="signInUser()">Sign In</button>
+      <button onclick="registerUser()">Create New Account</button>
     </div>
-    <div id="vistaLogueado" style="display:none; flex-direction:column; gap:10px; text-align:center;">
-      <h3>✅ Sesión Iniciada</h3>
-      <p id="infoUsuarioActual" style="color:#ccc; font-size:14px;"></p>
-      <button class="btn-rojo" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
+    <div id="loggedView" style="display:none; flex-direction:column; gap:10px; text-align:center;">
+      <h3>✅ Signed In</h3>
+      <p id="currentUserInfo" style="color:#ccc; font-size:14px;"></p>
+      <button class="btn-red" onclick="signOutUser()">🚪 Sign Out</button>
     </div>
-    <button onclick="cerrar('mCuenta')">Cerrar Ventana</button>
+    <button onclick="closeModal('mAccount')">Close Window</button>
   </div>
 </div>
 
@@ -167,17 +163,31 @@
 <script src="https://gstatic.com"></script>
 <script src="https://gstatic.com"></script>
 <script src="https://gstatic.com"></script>
+
 
 <script>
   var videos = [];
-  var usuarioActual = null;
-  var catActual = 'Todo';
-  var vidActivo = null;
-  var siguiendo = localStorage.getItem('lg_siguiendo') === 'si';
-  var seguidoresCount = 0;
+  var currentUser = null;
+  var currentCat = 'All';
+  var activeVidId = null;
+  var isFollowing = localStorage.getItem('lg_following') === 'yes';
+  var followersTotal = 0;
 
   var firebaseConfig = {
-    apiKey: "AIzaSyAATe-4paLbvRzvWTTMfgTvv66iprsK_Gk",
-    authDomain: "://firebaseapp.com",
+authDomain: "://firebaseapp.com",
+   
     projectId: "luis-gamer-1522",
     storageBucket: "luis-gamer-1522.firebasestorage.app",
+    messagingSenderId: "693908287786",
+    appId: "1:693908287786:web:95275f2285ef9db20aee53"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.firestore();
+  var auth = firebase.auth();
+  var storage = firebase.storage();
+
+  auth.onAuthStateChanged(function(user) {
+    currentUser = user;
+    if (user) {
+      var name = user.displayName || user.email.split('@').shift();
