@@ -194,7 +194,7 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
 
 <div class="layout">
   <aside>
-    <div class="menu-btn activo" onclick="filtrarCat('Todo', this)">🏠 Inicio</div>
+    <div class="menu-btn activo" onclick="volverAlInicioCompleto(this)">🏠 Inicio</div>
     <div class="menu-btn" onclick="filtrarCat('Shorts', this)">🎬 Shorts</div>
     <div class="menu-btn" onclick="filtrarCat('En directo', this)">🔴 Directos</div>
     <hr style="border-color:#333; margin:15px 0;">
@@ -1237,6 +1237,20 @@ function cerrarSesionYT() {
     cerrarVistaCanalYT();
     mostrarVideos();
     alert('Sesión cerrada.');
+}
+
+function volverAlInicioCompleto(btn) {
+    if (typeof cerrarVistaCanalYT === 'function') {
+        cerrarVistaCanalYT();
+    }
+    var buscador = document.querySelector('header input');
+    if (buscador) buscador.value = '';
+    if (typeof filtrarCat === 'function') {
+        filtrarCat('Todo', btn);
+    } else if (typeof mostrarVideos === 'function') {
+        mostrarVideos();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 </script>
