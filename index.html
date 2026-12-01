@@ -666,22 +666,36 @@ function toggleSub(canal) {
     alert('No puedes seguir tu propio canal como administrador.');
     return;
   }
+
+  var uidSeguidor = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom();
+  var nombreSeguidor = (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Seguidor';
   var i = subs.indexOf(canal);
-  if (i !== -1) return;
-  subs.push(canal);
-  localStorage.setItem('lg_s', JSON.stringify(subs));
+
+  if (i === -1) {
+    subs.push(canal);
+    localStorage.setItem('lg_s', JSON.stringify(subs));
+    localStorage.setItem('sub_canal_' + canal, '1');
+    if (db) {
+      db.collection('suscripciones').doc(canal + '_' + uidSeguidor).set({
+        canal: canal,
+        uid: uidSeguidor,
+        usuario: nombreSeguidor,
+        fecha: Date.now()
+      }, { merge: true });
+    }
+  } else {
+    subs.splice(i, 1);
+    localStorage.setItem('lg_s', JSON.stringify(subs));
+    localStorage.removeItem('sub_canal_' + canal);
+    if (db) {
+      db.collection('suscripciones').doc(canal + '_' + uidSeguidor).delete().catch(function() {});
+    }
+  }
+
   mostrarSubs();
   mostrarVideos();
-
-  if (db) {
-    var uidSeguidor = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom();
-    var nombreSeguidor = (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Seguidor';
-    db.collection('suscripciones').doc(canal + '_' + uidSeguidor).set({
-      canal: canal,
-      uid: uidSeguidor,
-      usuario: nombreSeguidor,
-      fecha: Date.now()
-    }, { merge: true });
+  if (typeof renderizarVistaCanal === 'function' && document.getElementById('vistaCanalYT') && document.getElementById('vistaCanalYT').style.display === 'block') {
+    renderizarVistaCanal();
   }
 }
 
@@ -1218,16 +1232,9 @@ function seguirCanalVisto() {
         alert('No puedes suscribirte a tu propio canal.');
         return;
     }
-    var key = 'sub_canal_' + canalViendoNombre;
-    if (localStorage.getItem(key) === '1') return;
-    localStorage.setItem(key, '1');
-    if (db) {
-        db.collection('suscriptores_canal').doc(canalViendoNombre).set({
-            total: firebase.firestore.FieldValue.increment(1)
-        }, { merge: true }).then(function() { renderizarVistaCanal(); });
-    }
-    renderizarVistaCanal();
+    toggleSub(canalViendoNombre);
 }
+
 
 function eliminarVideoPropio(clave) {
     var v = videos.find(function(x) { return String(x.docId || x.id) === String(clave); });
