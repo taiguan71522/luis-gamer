@@ -134,7 +134,35 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       <button class="btn-principal" onclick="abrir('mSubir')">➕ Agregar Video Ahora</button>
     </div>
 
-    <div id="listaVideos" class="grid"></div>
+<!-- VISTA DE PERFIL / CANAL DEL USUARIO ESTILO YOUTUBE -->
+<div id="vistaCanalYT" style="display:none; padding:20px; max-width:1100px; margin:0 auto;">
+  <button onclick="cerrarVistaCanalYT()" style="margin-bottom:16px; background:#333;">← Volver al inicio</button>
+  
+  <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; padding-bottom:20px; border-bottom:1px solid #333;">
+    <div id="canalAvatarBig" style="width:96px; height:96px; border-radius:50%; background:#ff0000; color:#fff; font-size:38px; font-weight:bold; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">👤</div>
+    <div style="flex:1; min-width:220px;">
+      <h1 id="canalTituloBig" style="margin:0; font-size:26px;">Mi Canal</h1>
+      <div id="canalStatsBig" style="color:#aaa; font-size:14px; margin:6px 0;">@usuario • 0 suscriptores • 0 videos</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+        <button onclick="abrirModalCanal()" style="background:#333; border-radius:20px; padding:8px 16px;">Personalizar canal</button>
+        <button onclick="abrir('mSubir')" class="btn-azul" style="border-radius:20px; padding:8px 16px;">+ Subir video</button>
+        <button id="btnSeguirEsteCanal" onclick="seguirCanalVisto()" style="background:#fff; color:#000; font-weight:bold; border-radius:20px; padding:8px 16px;">Suscribirse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pestañas estilo YouTube -->
+  <div style="display:flex; gap:20px; border-bottom:1px solid #333; margin:16px 0; padding-bottom:8px;">
+    <a href="javascript:void(0)" onclick="cambiarTabCanal('todo')" id="tabCanalTodo" style="color:#fff; font-weight:bold; text-decoration:none; border-bottom:2px solid #fff; padding-bottom:6px;">Inicio</a>
+    <a href="javascript:void(0)" onclick="cambiarTabCanal('videos')" id="tabCanalVideos" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Videos</a>
+    <a href="javascript:void(0)" onclick="cambiarTabCanal('shorts')" id="tabCanalShorts" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Shorts</a>
+    <a href="javascript:void(0)" onclick="cambiarTabCanal('listas')" id="tabCanalListas" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Listas / Favoritos</a>
+  </div>
+
+  <div id="gridVideosCanal" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px;"></div>
+</div>
+
+ <div id="listaVideos" class="grid"></div>
   </main>
 </div>
 
@@ -514,7 +542,7 @@ function toggleSub(canal) {
   if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
     alert('No puedes seguir tu propio canal como administrador.');
     return;
-  }
+  }b
   var i = subs.indexOf(canal);
   if (i !== -1) return;
   subs.push(canal);
@@ -873,6 +901,157 @@ function cambiarUbicacionYT() {
 }
 
 actualizarUIUsuarioYT();
+
+// ---------- Vista Completa de Canal, Suscriptores y Borrar Videos ----------
+var canalViendoNombre = '';
+var tabCanalActual = 'todo';
+
+function verMiCanal() {
+    cerrarMenuYT();
+    if (!usuarioActualYT) {
+        abrirModalCanal();
+        return;
+    }
+    abrirPerfilDeCanal(usuarioActualYT.nombre);
+}
+
+function abrirPerfilDeCanal(nombreCanal) {
+    canalViendoNombre = nombreCanal;
+    var listaPrincipal = document.getElementById('listaVideos');
+    var vistaCanal = document.getElementById('vistaCanalYT');
+    if (listaPrincipal) listaPrincipal.style.display = 'none';
+    if (vistaCanal) vistaCanal.style.display = 'block';
+    renderizarVistaCanal();
+}
+
+function cerrarVistaCanalYT() {
+    var listaPrincipal = document.getElementById('listaVideos');
+    var vistaCanal = document.getElementById('vistaCanalYT');
+    if (vistaCanal) vistaCanal.style.display = 'none';
+    if (listaPrincipal) listaPrincipal.style.display = '';
+}
+
+function cambiarTabCanal(tab) {
+    tabCanalActual = tab;
+    ['todo', 'videos', 'shorts', 'listas'].forEach(function(t) {
+        var el = document.getElementById('tabCanal' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (el) {
+            el.style.color = (t === tab) ? '#fff' : '#aaa';
+            el.style.borderBottom = (t === tab) ? '2px solid #fff' : 'none';
+        }
+    });
+    renderizarVistaCanal();
+}
+
+function renderizarVistaCanal() {
+    var esMiPropioCanal = usuarioActualYT && (usuarioActualYT.nombre === canalViendoNombre);
+    var misVideos = videos.filter(function(v) {
+        return (v.canal || '').toLowerCase() === (canalViendoNombre || '').toLowerCase();
+    });
+
+    if (tabCanalActual === 'shorts') {
+        misVideos = misVideos.filter(function(v) { return (v.categoria || '').toLowerCase() === 'shorts'; });
+    } else if (tabCanalActual === 'videos') {
+        misVideos = misVideos.filter(function(v) { return (v.categoria || '').toLowerCase() !== 'shorts'; });
+    } else if (tabCanalActual === 'listas') {
+        var userId = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : 'invitado';
+        misVideos = videos.filter(function(v) {
+            return localStorage.getItem('liked_' + userId + '_' + String(v.docId || v.id)) === '1';
+        });
+    }
+
+    var av = document.getElementById('canalAvatarBig');
+    var tit = document.getElementById('canalTituloBig');
+    var stats = document.getElementById('canalStatsBig');
+    var btnSub = document.getElementById('btnSeguirEsteCanal');
+
+    var inicial = (canalViendoNombre || 'C').charAt(0).toUpperCase();
+    if (esMiPropioCanal && usuarioActualYT.foto) {
+        av.innerHTML = '<img src="' + usuarioActualYT.foto + '" style="width:100%;height:100%;object-fit:cover;">';
+    } else {
+        av.innerHTML = inicial;
+    }
+    tit.innerText = canalViendoNombre;
+
+    var handleTxt = (esMiPropioCanal && usuarioActualYT.handle) ? usuarioActualYT.handle : '@' + canalViendoNombre.toLowerCase().replace(/\s+/g, '');
+    var totalVids = videos.filter(function(v) { return (v.canal || '').toLowerCase() === (canalViendoNombre || '').toLowerCase(); }).length;
+
+    if (db) {
+        db.collection('suscriptores_canal').doc(canalViendoNombre).get().then(function(doc) {
+            var count = (doc.exists && doc.data().total) ? doc.data().total : 0;
+            stats.innerText = handleTxt + ' • ' + count + ' suscriptores • ' + totalVids + ' videos';
+        }).catch(function() {
+            stats.innerText = handleTxt + ' • ' + totalVids + ' videos';
+        });
+    } else {
+        stats.innerText = handleTxt + ' • ' + totalVids + ' videos';
+    }
+
+    if (btnSub) {
+        btnSub.style.display = esMiPropioCanal ? 'none' : 'inline-block';
+        var yaSuscrito = localStorage.getItem('sub_canal_' + canalViendoNombre) === '1';
+        btnSub.innerText = yaSuscrito ? '✔ Suscrito' : 'Suscribirse';
+    }
+
+    var grid = document.getElementById('gridVideosCanal');
+    if (misVideos.length === 0) {
+        grid.innerHTML = '<div style="color:#888; grid-column:1/-1; padding:20px;">No hay contenido en esta sección todavía.</div>';
+        return;
+    }
+
+    grid.innerHTML = misVideos.map(function(v) {
+        var clave = String(v.docId || v.id);
+        var btnBorrar = esMiPropioCanal
+            ? '<button onclick="eliminarVideoPropio(\'' + clave + '\')" style="background:#d32f2f; color:#fff; margin-top:8px; width:100%;">🗑️ Eliminar video</button>'
+            : '';
+        return '<div style="background:#1e1e1e; border-radius:10px; overflow:hidden; border:1px solid #333;">' +
+            '<div style="aspect-ratio:16/9; background:#000;"><iframe src="' + v.url + '" style="width:100%;height:100%;border:0;" allowfullscreen></iframe></div>' +
+            '<div style="padding:12px;">' +
+              '<div style="font-weight:bold; margin-bottom:4px;">' + escaparHTML(v.titulo) + '</div>' +
+              '<div style="color:#aaa; font-size:12px;">👁️ ' + (v.vistas || 1) + ' vistas • 👍 ' + (v.likes || 0) + '</div>' +
+              btnBorrar +
+            '</div>' +
+          '</div>';
+    }).join('');
+}
+
+function seguirCanalVisto() {
+    if (!canalViendoNombre) return;
+    if (usuarioActualYT && usuarioActualYT.nombre === canalViendoNombre) {
+        alert('No puedes suscribirte a tu propio canal.');
+        return;
+    }
+    var key = 'sub_canal_' + canalViendoNombre;
+    if (localStorage.getItem(key) === '1') return;
+    localStorage.setItem(key, '1');
+    if (db) {
+        db.collection('suscriptores_canal').doc(canalViendoNombre).set({
+            total: firebase.firestore.FieldValue.increment(1)
+        }, { merge: true }).then(function() { renderizarVistaCanal(); });
+    }
+    renderizarVistaCanal();
+}
+
+function eliminarVideoPropio(clave) {
+    var v = videos.find(function(x) { return String(x.docId || x.id) === String(clave); });
+    if (!v) return;
+    if (!confirm('¿Seguro que deseas eliminar permanentemente "' + v.titulo + '"?')) return;
+
+    if (db && v.docId) {
+        db.collection('videos').doc(v.docId).delete().then(function() {
+            alert('Video eliminado correctamente.');
+            renderizarVistaCanal();
+        }).catch(function(err) {
+            alert('Error al eliminar: ' + err.message);
+        });
+    } else {
+        videos = videos.filter(function(x) { return String(x.docId || x.id) !== String(clave); });
+        guardarLocal();
+        mostrarVideos();
+        renderizarVistaCanal();
+    }
+}
+
 
 </script>
 
