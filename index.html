@@ -505,12 +505,10 @@ function darLike(id) {
     localStorage.setItem(key, '1');
     v.liked = true;
     v.likes = (v.likes || 0) + 1;
-    v.vistas = (v.vistas || 1) + 1;
     mostrarVideos();
     if (db && v.docId) {
       db.collection('videos').doc(v.docId).update({
-        likes: firebase.firestore.FieldValue.increment(1),
-        vistas: firebase.firestore.FieldValue.increment(1)
+        likes: firebase.firestore.FieldValue.increment(1)
       });
     }
   }
