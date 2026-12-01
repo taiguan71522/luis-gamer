@@ -320,16 +320,27 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
         <label style="font-size:12px; color:#aaa;">Enlace del video o directo de origen (YouTube):</label>
         <input type="text" id="clipUrlOrigen" placeholder="https://youtube.com..." style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
 
-        <div style="display:flex; gap:10px; margin-bottom:12px;">
+               <div style="display:flex; gap:10px; margin-bottom:8px;">
           <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Inicio (segundos):</label>
-            <input type="number" id="clipInicioSeg" value="0" min="0" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="font-size:12px; color:#aaa;">Inicio (ej: 1:20 o 80):</label>
+            <input type="text" id="clipInicioSeg" value="0:00" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
           </div>
           <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Fin (segundos):</label>
-            <input type="number" id="clipFinSeg" value="30" min="1" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="font-size:12px; color:#aaa;">Fin (ej: 1:50 o 110):</label>
+            <input type="text" id="clipFinSeg" value="0:30" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
           </div>
         </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="aplicarDuracionRapidaClip(15)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+15s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(30)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+30s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(45)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+45s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(60)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+60s</button>
+          </div>
+          <span id="clipInfoDuracion" style="font-size:12px; color:#69f0ae; font-weight:bold;">⏱️ 30s (Ideal para las 4 redes)</span>
+        </div>
+
 
         <label style="font-size:12px; color:#aaa;">Mandato (¿De qué trata el momento o qué quieres lograr?):</label>
         <textarea id="clipMandatoTxt" rows="3" placeholder="Ej: Jugada épica ganando la partida al último segundo, tono emocionante para Shorts y TikTok" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
@@ -341,7 +352,11 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
         <h3 style="margin-top:0; font-size:16px;">2. Vista Previa y Subida a tus Canales</h3>
 
-        <div id="clipPreviewBox" style="background:#000; border-radius:8px; height:210px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:12px; overflow:hidden;">
+ <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+       
+
+
+<div id="clipPreviewBox" style="background:#000; border-radius:8px; height:210px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:12px; overflow:hidden;">
           Aquí aparecerá tu clip recortado
         </div>
 
@@ -1570,22 +1585,82 @@ function cerrarEstudioClipsAdmin() {
     document.getElementById('vistaEstudioClips').style.display = 'none';
 }
 
-function generarClipConMandato() {
-    var url = document.getElementById('clipUrlOrigen').value.trim();
-    var ini = parseInt(document.getElementById('clipInicioSeg').value, 10) || 0;
-    var fin = parseInt(document.getElementById('clipFinSeg').value, 10) || (ini + 30);
-    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momento épico en directo';
-
-    var idYT = (typeof extraerIdYT === 'function') ? extraerIdYT(url) : null;
-    if (!idYT) {
-        alert('Pega un enlace válido de YouTube para recortar el fragmento.');
-        return;
+function convertirTiempoASegundos(valor) {
+    var txt = (valor || '').toString().trim();
+    if (!txt) return 0;
+    if (txt.indexOf(':') !== -1) {
+        var partes = txt.split(':');
+        if (partes.length === 2) {
+            return (parseInt(partes[0], 10) || 0) * 60 + (parseInt(partes[1], 10) || 0);
+        } else if (partes.length === 3) {
+            return (parseInt(partes[0], 10) || 0) * 3600 + (parseInt(partes[1], 10) || 0) * 60 + (parseInt(partes[2], 10) || 0);
+        }
     }
+    return parseInt(txt, 10) || 0;
+}
+
+function formatearSegundosAMin(seg) {
+    var m = Math.floor(seg / 60);
+    var s = seg % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function actualizarDuracionClipUI() {
+    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
+    var fin = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
+    var dur = fin - ini;
+    var lbl = document.getElementById('clipInfoDuracion');
+    if (!lbl) return;
+
+    if (dur <= 0) {
+        lbl.style.color = '#ff5252';
+        lbl.textContent = '⚠️ El tiempo final debe ser mayor al inicial';
+    } else if (dur <= 45) {
+        lbl.style.color = '#69f0ae';
+        lbl.textContent = '⏱️ ' + dur + 's (Ideal para Shorts, TikTok, Reels y FB)';
+    } else if (dur <= 90) {
+        lbl.style.color = '#ffd740';
+        lbl.textContent = '⏱️ ' + dur + 's (Apto para todas las redes)';
+    } else if (dur <= 180) {
+        lbl.style.color = '#ffab40';
+        lbl.textContent = '⏱️ ' + dur + 's (Solo YouTube Shorts y TikTok; largo para IG/FB)';
+    } else {
+        lbl.style.color = '#ff5252';
+        lbl.textContent = '⚠️ ' + dur + 's (Supera los 3 min de Shorts)';
+    }
+}
+
+function aplicarDuracionRapidaClip(segundosExtra) {
+    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
+    var fin = ini + segundosExtra;
+    document.getElementById('clipFinSeg').value = formatearSegundosAMin(fin);
+    actualizarDuracionClipUI();
+}
+
+function detectarTiempoEnTexto(texto) {
+    var m = (texto || '').match(/(?:^|\s|minuto\s*|min\s*)(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+    if (!m) return null;
+    if (m[3] !== undefined) {
+        return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+    }
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function detectarTiempoEnUrlYT(url) {
+    var m = (url || '').match(/[?&](?:t|start)=(\d+)/i);
+    return m ? parseInt(m[1], 10) : null;
+}
+
+function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
+    document.getElementById('clipInicioSeg').value = formatearSegundosAMin(ini);
+    document.getElementById('clipFinSeg').value = formatearSegundosAMin(fin);
+    actualizarDuracionClipUI();
 
     var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1';
     document.getElementById('clipPreviewBox').innerHTML = '<iframe src="' + embedClip + '" style="width:100%; height:100%; border:none;" allowfullscreen allow="autoplay"></iframe>';
 
-    var tituloGenerado = '🔥 ' + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' | Luis Gamer';
+    var duracion = fin - ini;
+    var tituloGenerado = '🔥 ' + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
     var hashtags = '#LuisGamer #Gaming #Shorts #Clips #Viral #Directo #Gameplay';
     document.getElementById('clipResultadoTexto').value = tituloGenerado + '\n\n' + hashtags;
 
@@ -1594,6 +1669,84 @@ function generarClipConMandato() {
         url: embedClip,
         categoria: 'Shorts'
     };
+}
+
+function generarClipConMandato() {
+    var url = document.getElementById('clipUrlOrigen').value.trim();
+    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momento épico en directo';
+    var idYT = (typeof extraerIdYT === 'function') ? extraerIdYT(url) : null;
+
+    if (!idYT) {
+        alert('Pega un enlace válido de YouTube para generar los clips automáticamente.');
+        return;
+    }
+
+    var boxSugeridos = document.getElementById('clipsSugeridosAuto');
+    var tiempoEnMandato = detectarTiempoEnTexto(mandato);
+    var tiempoEnUrl = detectarTiempoEnUrlYT(url);
+    var iniManual = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
+    var finManual = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
+
+    if (tiempoEnMandato !== null || tiempoEnUrl !== null) {
+        var inicioExacto = (tiempoEnMandato !== null) ? tiempoEnMandato : tiempoEnUrl;
+        var dur = (finManual > iniManual) ? (finManual - iniManual) : 30;
+        if (boxSugeridos) boxSugeridos.innerHTML = '<span style="font-size:12px; color:#69f0ae;">✨ Clip detectado automáticamente en ' + formatearSegundosAMin(inicioExacto) + '</span>';
+        aplicarClipSugerido(idYT, inicioExacto, inicioExacto + dur, 'Clip detectado', mandato);
+        return;
+    }
+
+    if (iniManual === 0 && (finManual === 30 || finManual <= 0)) {
+        if (boxSugeridos) boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740;">⏳ Analizando los momentos más vistos del video...</span>';
+
+        fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && data.items[0].mostReplayed.markers) || [];
+                if (markers.length > 0) {
+                    var ordenados = markers.slice().sort(function(a, b) {
+                        return (b.intensityScoreNormalized || 0) - (a.intensityScoreNormalized || 0);
+                    });
+
+                    var seleccionados = [];
+                    for (var k = 0; k < ordenados.length && seleccionados.length < 3; k++) {
+                        var segPico = Math.max(0, Math.floor((ordenados[k].startMillis || 0) / 1000) - 4);
+                        var muyCerca = seleccionados.some(function(s) { return Math.abs(s - segPico) < 35; });
+                        if (!muyCerca) seleccionados.push(segPico);
+                    }
+
+                    if (boxSugeridos) {
+                        boxSugeridos.innerHTML = seleccionados.map(function(seg, idx) {
+                            return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Momento Viral #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#4a148c; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">🔥 Clip Viral #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
+                        }).join('');
+                    }
+                    aplicarClipSugerido(idYT, seleccionados[0], seleccionados[0] + 30, 'Momento Viral #1', mandato);
+                } else {
+                   var respaldos = new Array(15, 60, 120);
+
+                    if (boxSugeridos) {
+                        boxSugeridos.innerHTML = respaldos.map(function(seg, idx) {
+                            return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Clip #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#333; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">⚡ Opción #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
+                        }).join('');
+                    }
+                    aplicarClipSugerido(idYT, respaldos[0], respaldos[0] + 30, 'Opción #1', mandato);
+                }
+            })
+            .catch(function() {
+               var respaldos = new Array(15, 60, 120);
+
+                if (boxSugeridos) {
+                    boxSugeridos.innerHTML = respaldos.map(function(seg, idx) {
+                        return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Clip #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#333; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">⚡ Opción #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
+                    }).join('');
+                }
+                aplicarClipSugerido(idYT, respaldos[0], respaldos[0] + 30, 'Opción #1', mandato);
+            });
+        return;
+    }
+
+    var finFinal = (finManual > iniManual) ? finManual : (iniManual + 30);
+    if (boxSugeridos) boxSugeridos.innerHTML = '';
+    aplicarClipSugerido(idYT, iniManual, finFinal, 'Clip manual', mandato);
 }
 
 function copiarTextoClip() {
