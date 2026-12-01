@@ -172,6 +172,11 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
 <div id="mCrearCanal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:10000; align-items:center; justify-content:center;">
   <div style="background:#222; color:#fff; padding:22px; border-radius:12px; width:90%; max-width:380px; border:1px solid #444;">
     <h3 style="margin-top:0;">Tu Canal en Luis Gamer</h3>
+<button type="button" onclick="entrarConGoogleYT()" style="width:100%; background:#ffffff; color:#000000; font-weight:bold; padding:10px; border-radius:8px; border:1px solid #ccc; margin-bottom:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+  <span style="color:#4285F4; font-size:18px; font-weight:bold;">G</span> Continuar con Google
+</button>
+<div style="text-align:center; color:#888; font-size:12px; margin-bottom:10px;">— o usa tu correo electrónico —</div>
+
     <input type="text" id="regNombreCanal" placeholder="Nombre de tu canal (ej. Carlos Gaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
     <input type="text" id="regHandle" placeholder="@usuario (ej. @carlosgaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
     <input type="text" id="regFoto" placeholder="URL de tu foto de perfil (opcional)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
@@ -223,8 +228,13 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       <h1 id="canalTituloBig" style="margin:0; font-size:26px;">Mi Canal</h1>
       <div id="canalStatsBig" style="color:#aaa; font-size:14px; margin:6px 0;">@usuario • 0 suscriptores • 0 videos</div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-        <button onclick="abrirModalCanal()" style="background:#333; border-radius:20px; padding:8px 16px;">Personalizar canal</button>
+
+<button onclick="abrirModalCanal()"
+
+        style="background:#333; border-radius:20px; padding:8px 16px;">Personalizar canal</button>
         <button onclick="abrir('mSubir')" class="btn-azul" style="border-radius:20px; padding:8px 16px;">+ Subir video</button>
+        <button onclick="cerrarSesionYT()" style="background:#2a2a2a; color:#ff6b6b; border-radius:20px; padding:8px 16px;">Cerrar sesión</button>
+
         <button id="btnSeguirEsteCanal" onclick="seguirCanalVisto()" style="background:#fff; color:#000; font-weight:bold; border-radius:20px; padding:8px 16px;">Suscribirse</button>
       </div>
     </div>
@@ -1176,6 +1186,58 @@ function eliminarVideoPropio(clave) {
     }
 }
 
+
+
+// ---------- Inicio de Sesión con Google y Cerrar Sesión ----------
+function entrarConGoogleYT() {
+    if (typeof firebase === 'undefined' || !firebase.auth) {
+        alert('Firebase Authentication aún no está listo.');
+        return;
+    }
+    var provider = new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(provider)
+        .then(function(res) {
+            var u = res.user;
+            var baseNombre = u.displayName || u.email.split('@');
+            var datos = {
+                uid: u.uid,
+                nombre: baseNombre,
+                handle: '@' + baseNombre.toLowerCase().replace(/[^a-z0-9]/g, ''),
+                foto: u.photoURL || '',
+                email: u.email
+            };
+            if (db) {
+                db.collection('canales').doc(u.uid).set(datos, { merge: true });
+            }
+            usuarioActualYT = datos;
+            localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
+            if (u.email === 'taiguan71522@gmail.com' || u.email === 'taiguan7@gmail.com') {
+                localStorage.setItem('lg_es_admin', '1');
+            }
+            actualizarUIUsuarioYT();
+            mostrarVideos();
+            var m = document.getElementById('mCrearCanal');
+            if (m) m.style.display = 'none';
+            alert('¡Bienvenido a tu perfil, ' + datos.nombre + '!');
+        })
+        .catch(function(err) {
+            alert('Error al entrar con Google: ' + err.message);
+        });
+}
+
+function cerrarSesionYT() {
+    if (!confirm('¿Deseas cerrar tu sesión actual?')) return;
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().signOut();
+    }
+    usuarioActualYT = null;
+    localStorage.removeItem('lg_usuario_yt');
+    localStorage.removeItem('lg_es_admin');
+    actualizarUIUsuarioYT();
+    cerrarVistaCanalYT();
+    mostrarVideos();
+    alert('Sesión cerrada.');
+}
 
 </script>
 
