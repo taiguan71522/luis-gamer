@@ -50,6 +50,85 @@ body.tema-claro header { background-color: #ffffff !important; border-bottom-col
 body.tema-claro .yt-menu { background: #ffffff; color: #111111; border-color: #ddd; }
 body.tema-claro .yt-item:hover { background: #f0f0f0; }
 
+/* =========================================
+   ADAPTACIÓN MÓVIL A MEDIDA PARA LUIS GAMER
+   ========================================= */
+@media (max-width: 768px) {
+  header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .logo {
+    font-size: 18px !important;
+  }
+
+  header input {
+    order: 3;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  header button {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+
+  .layout {
+    flex-direction: column !important;
+  }
+
+  aside {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px !important;
+    border-right: none !important;
+    border-bottom: 1px solid #333 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .menu-btn {
+    margin-bottom: 0 !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    background: #252525;
+  }
+
+  main {
+    padding: 12px !important;
+  }
+
+  .chips {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    padding-bottom: 6px !important;
+  }
+
+  .chip {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .grid, #gridVideosCanal {
+    grid-template-columns: 1fr !important;
+    gap: 15px !important;
+  }
+
+  .card iframe {
+    height: 200px !important;
+  }
+
+  #menuDesplegableYT {
+    width: 92vw !important;
+    right: 4vw !important;
+    max-height: 80vh !important;
+    overflow-y: auto !important;
+  }
+}
+
 
 </style>
 </head>
