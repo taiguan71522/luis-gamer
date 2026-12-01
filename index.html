@@ -464,11 +464,15 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
               escaparHTML(v.titulo) +
             '</div>' +
             '<div style="font-size:13px; color:#aaa; margin-bottom:10px;">' + canal + ' · ' + escaparHTML(v.cat || '') + '</div>' +          '<div style="font-size:12px; color:#999; margin-bottom:8px;">👁️ ' + (v.vistas || 1) + ' vistas</div>' +
-                         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-          '<button data-accion="like" data-id="' + clave + '" style="' + (localStorage.getItem('liked_' + ((usuarioActualYT && usuarioActualYT.uid) || 'invitado') + '_' + String(v.docId || v.id)) === '1' ? 'background:#3ea6ff;color:#000;font-weight:bold;' : '') + '">👍 ' + (v.likes || 0) + '</button>' +
-          '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
-          '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
-        '</div>' +
+                                 (function() {
+          var esCreador = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && usuarioActualYT.email === 'TU_CORREO_AQUI');
+          return '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button data-accion="like" data-id="' + clave + '" style="' + (localStorage.getItem('liked_' + ((usuarioActualYT && usuarioActualYT.uid) || 'invitado') + '_' + String(v.docId || v.id)) === '1' ? 'background:#3ea6ff;color:#000;font-weight:bold;' : '') + '">👍 ' + (v.likes || 0) + '</button>' +
+            '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
+            '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
+            (esCreador ? '<button data-accion="eliminar" data-id="' + clave + '" style="background:#d32f2f;color:#fff;">🗑️ Eliminar</button>' : '') +
+          '</div>';
+        })() +
       '</div>' +
     '</div>';
   }).join('');
@@ -481,7 +485,33 @@ document.getElementById('listaVideos').addEventListener('click', function (e) {
   if (btn.dataset.accion === 'comentarios') abrirComentarios(btn.dataset.id);
   if (btn.dataset.accion === 'like') darLike(btn.dataset.id);
   if (btn.dataset.accion === 'compartir') compartirVideo(btn.dataset.id);
+  if (btn.dataset.accion === 'eliminar') eliminarVideoAdmin(btn.dataset.id);
 });
+
+function eliminarVideoAdmin(id) {
+  var esCreador = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && usuarioActualYT.email === 'TU_CORREO_AQUI');
+  if (!esCreador) {
+    alert('Solo el creador del sitio puede eliminar videos.');
+    return;
+  }
+  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
+  if (!v) return;
+  if (!confirm('¿Estás seguro de eliminar permanentemente "' + v.titulo + '"?')) return;
+
+  if (db && v.docId) {
+    db.collection('videos').doc(v.docId).delete()
+      .then(function() {
+        alert('Video eliminado correctamente.');
+      })
+      .catch(function(err) {
+        alert('No se pudo eliminar: ' + err.message);
+      });
+  } else {
+    videos = videos.filter(function(x) { return String(x.docId || x.id) !== String(id); });
+    guardarLocal();
+    mostrarVideos();
+  }
+}
 
 function darLike(id) {
   var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
@@ -514,7 +544,6 @@ function darLike(id) {
   }
 }
 
-function compartirVideo(id) {
   var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
   if (!v) return;
   v.vistas = (v.vistas || 1) + 1;
@@ -645,9 +674,20 @@ function enviarCom() {
     oculto: false
   };
   input.value = '';
-  v.comentarios = v.comentarios || [];
-  v.comentarios.push(com);
-  guardarListaComentarios(v);
+
+  if (db && v.docId) {
+    db.collection('videos').doc(v.docId).update({
+      comentarios: firebase.firestore.FieldValue.arrayUnion(com)
+    }).catch(function(err) {
+      alert('No se pudo publicar el comentario: ' + err.message);
+    });
+  } else {
+    v.comentarios = v.comentarios || [];
+    v.comentarios.push(com);
+    guardarLocal();
+    actualizarModalComentarios();
+    mostrarVideos();
+  }
 }
 
 function editarCom(idx) {
