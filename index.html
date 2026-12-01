@@ -376,7 +376,9 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       ytId: ytId,
       embed: 'https://www.youtube.com/embed/' + ytId,
       vivo: !!esVivo,
-      autor: usuario,
+      autor: usuario,    autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom(),
+    autorEmail: (usuarioActualYT && usuarioActualYT.email) ? usuarioActualYT.email : '',
+
       comentarios: [],
       creado: Date.now()
     };
@@ -468,7 +470,8 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
           '<button data-accion="like" data-id="' + clave + '" style="' + (localStorage.getItem('liked_' + ((usuarioActualYT && usuarioActualYT.uid) || 'invitado') + '_' + String(v.docId || v.id)) === '1' ? 'background:#3ea6ff;color:#000;font-weight:bold;' : '') + '">👍 ' + (v.likes || 0) + '</button>' +
           '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
           '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
-          (((localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && usuarioActualYT.email === 'taiguan71522@gmail.com')) ? '<button data-accion="eliminar" data-id="' + clave + '" style="background:#d32f2f;color:#fff;">🗑️ Eliminar</button>' : '') +
+                   (((localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com')) || (v.autorUid && v.autorUid === uidActualCom()) || (usuarioActualYT && v.canal && usuarioActualYT.nombre === v.canal)) ? '<button data-accion="eliminar" data-id="' + clave + '" style="background:#d32f2f;color:#fff;">🗑️ Eliminar</button>' : '') +
+
         '</div>' +
 
       '</div>' +
@@ -487,13 +490,17 @@ document.getElementById('listaVideos').addEventListener('click', function (e) {
 });
 
 function eliminarVideoAdmin(id) {
-  var esCreador = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && usuarioActualYT.email === 'taiguan71522@gmail.com');
-  if (!esCreador) {
-    alert('Solo el creador del sitio puede eliminar videos.');
-    return;
-  }
   var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
   if (!v) return;
+
+  var esCreador = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+  var esSuVideo = (v.autorUid && v.autorUid === uidActualCom()) || (usuarioActualYT && v.canal && usuarioActualYT.nombre === v.canal);
+
+  if (!esCreador && !esSuVideo) {
+    alert('Solo el creador del sitio o el usuario que subió este video puede eliminarlo.');
+    return;
+  }
+
   if (!confirm('¿Estás seguro de eliminar permanentemente "' + v.titulo + '"?')) return;
 
   if (db && v.docId) {
@@ -626,7 +633,8 @@ function actualizarModalComentarios() {
 
   var miUid = uidActualCom();
   var miNombre = autorActualCom();
-  var esAdmin = localStorage.getItem('lg_es_admin') === '1';
+  var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+
 
   caja.innerHTML = coms.map(function(c, idx) {
     if (c.oculto && !esAdmin) return '';
