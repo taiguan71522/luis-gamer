@@ -436,168 +436,193 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
               escaparHTML(v.titulo) +
             '</div>' +
             '<div style="font-size:13px; color:#aaa; margin-bottom:10px;">' + canal + ' · ' + escaparHTML(v.cat || '') + '</div>' +          '<div style="font-size:12px; color:#999; margin-bottom:8px;">👁️ ' + (v.vistas || 1) + ' vistas</div>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-            '<button data-accion="like" data-id="' + clave + '">👍 ' + (v.likes || 0) + '</button>' +
-            '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
-            '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
-            '<button data-accion="descargar" data-id="' + clave + '">⬇️ Bajar</button>' +
-          '</div>' +
+                         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+          '<button data-accion="like" data-id="' + clave + '" style="' + (localStorage.getItem('liked_' + ((usuarioActualYT && usuarioActualYT.uid) || 'invitado') + '_' + String(v.docId || v.id)) === '1' ? 'background:#3ea6ff;color:#000;font-weight:bold;' : '') + '">👍 ' + (v.likes || 0) + '</button>' +
+          '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
+          '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
         '</div>' +
-      '</div>';
+      '</div>' +
+    '</div>';
+  }).join('');
+}
 
-    }).join('');
-  }
+// Botones dentro de las tarjetas (delegación de eventos)
+document.getElementById('listaVideos').addEventListener('click', function (e) {
+  var btn = e.target.closest('button[data-accion]');
+  if (!btn) return;
+  if (btn.dataset.accion === 'comentarios') abrirComentarios(btn.dataset.id);
+  if (btn.dataset.accion === 'like') darLike(btn.dataset.id);
+  if (btn.dataset.accion === 'compartir') compartirVideo(btn.dataset.id);
+});
 
-  // Botones dentro de las tarjetas (delegación de eventos)
-  document.getElementById('listaVideos').addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-accion]');
-    if (!btn) return;
-    if (btn.dataset.accion === 'comentarios') abrirComentarios(btn.dataset.id);
-       if (btn.dataset.accion === 'like') darLike(btn.dataset.id);
-    if (btn.dataset.accion === 'compartir') compartirVideo(btn.dataset.id);
-    if (btn.dataset.accion === 'descargar') descargarVideo(btn.dataset.id);
-  });
+function darLike(id) {
+  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
+  if (!v) return;
 
-  function darLike(id) {
-    var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
-    if (!v) return;
+  var userId = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : 'invitado';
+  var key = 'liked_' + userId + '_' + String(v.docId || v.id);
+  var yaDioLike = localStorage.getItem(key) === '1';
 
-    var key = 'liked_' + String(v.docId || v.id);
-    if (localStorage.getItem(key) === '1' || v.liked) return;
-
+  if (yaDioLike) {
+    localStorage.removeItem(key);
+    v.liked = false;
+    v.likes = Math.max(0, (v.likes || 1) - 1);
+    mostrarVideos();
+    if (db && v.docId) {
+      db.collection('videos').doc(v.docId).update({
+        likes: firebase.firestore.FieldValue.increment(-1)
+      });
+    }
+  } else {
     localStorage.setItem(key, '1');
     v.liked = true;
     v.likes = (v.likes || 0) + 1;
     v.vistas = (v.vistas || 1) + 1;
     mostrarVideos();
-
-    if (db && v.docId) {
-        db.collection('videos').doc(v.docId).update({
-            likes: firebase.firestore.FieldValue.increment(1),
-            vistas: firebase.firestore.FieldValue.increment(1)
-        });
-    }
-}
-
-
-
-  function compartirVideo(id) {
-    var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
-    if (!v) return;
-    v.vistas = (v.vistas || 1) + 1;
-    mostrarVideos();
-    if (db && v.docId)
-        db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
-
-    if (navigator.share) {
-        navigator.share({
-            title: v.titulo,
-            text: 'Mira este video en Luis Gamer: ' + v.titulo,
-            url: window.location.href
-        }).catch(function(err) { console.log(err); });
-    } else {
-        if (navigator.clipboard)
-            navigator.clipboard.writeText(window.location.href);
-        alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
-    }
-}
-
-
-  function descargarVideo(id) {
-    var v = videos.find(function(x) { return String(x.id) === String(id); });
-    if (!v) return;
-    if (v.ytId) {
-      window.open('https://youtube.com/watch?v=' + v.ytId, '_blank');
-    } else if (v.url) {
-      var a = document.createElement('a');
-      a.href = v.url;
-      a.target = '_blank';
-      a.download = (v.titulo || 'video') + '.mp4';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-  }
-
-
-  // ---------- Suscripciones ----------
-  function toggleSub(canal) {
-    if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
-        alert('No puedes seguir tu propio canal como administrador.');
-        return;
-    }
-    var i = subs.indexOf(canal);
-    if (i !== -1) return;
-    subs.push(canal);
-    localStorage.setItem('lg_s', JSON.stringify(subs));
-    mostrarSubs();
-    mostrarVideos();
-}
-
-
-  function mostrarSubs() {
-    var box = document.getElementById('boxSubs');
-    if (subs.length === 0) {
-      box.innerHTML = 'No sigues ningún canal aún';
-    } else {
-      box.innerHTML = subs.map(function (s) {
-        return '<div style="padding:6px 0; color:#ddd;">📺 ' + escaparHTML(s) + '</div>';
-      }).join('');
-    }
-    var btn = document.getElementById('btnSeguirPrincipal');
-    btn.innerText = subs.indexOf('Luis Gamer') !== -1
-      ? '✔ Siguiendo a Luis Gamer'
-      : '➕ Seguir canal Luis Gamer';
-  }
-
-  // ---------- Comentarios ----------
-  function abrirComentarios(clave) {
-    vidActivo = clave;
-    actualizarModalComentarios();
-    abrir('mComentarios');
-  }
-
-  function actualizarModalComentarios() {
-    var v = buscarVideo(vidActivo);
-    var caja = document.getElementById('listaCom');
-    var coms = (v && v.comentarios) || [];
-    if (coms.length === 0) {
-      caja.innerHTML = '<div style="color:#888;">Sé el primero en comentar.</div>';
-      return;
-    }
-    caja.innerHTML = coms.map(function (c) {
-      return '<div style="margin-bottom:8px;"><b>' + escaparHTML(c.autor) + ':</b> ' + escaparHTML(c.texto) + '</div>';
-    }).join('');
-    caja.scrollTop = caja.scrollHeight;
-  }
-
-  function enviarCom() {
-    var input = document.getElementById('txtCom');
-    var texto = input.value.trim();
-    var v = buscarVideo(vidActivo);
-    if (!texto || !v) return;
-
-    var com = { autor: usuario, texto: texto, fecha: Date.now() };
-    input.value = '';
-
     if (db && v.docId) {
       db.collection('videos').doc(v.docId).update({
-        comentarios: firebase.firestore.FieldValue.arrayUnion(com)
-      }).catch(function () {
-        alert('No se pudo guardar el comentario en la nube.');
+        likes: firebase.firestore.FieldValue.increment(1),
+        vistas: firebase.firestore.FieldValue.increment(1)
       });
-    } else {
-      v.comentarios = v.comentarios || [];
-      v.comentarios.push(com);
-      guardarLocal();
-      actualizarModalComentarios();
-      mostrarVideos();
     }
   }
+}
 
-  document.getElementById('txtCom').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') enviarCom();
-  });
+function compartirVideo(id) {
+  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
+  if (!v) return;
+  v.vistas = (v.vistas || 1) + 1;
+  mostrarVideos();
+  if (db && v.docId)
+    db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
+
+  if (navigator.share) {
+    navigator.share({
+      title: v.titulo,
+      text: 'Mira este video en Luis Gamer: ' + v.titulo,
+      url: window.location.href
+    }).catch(function(err) { console.log(err); });
+  } else {
+    if (navigator.clipboard)
+      navigator.clipboard.writeText(window.location.href);
+    alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
+  }
+}
+
+// ---------- Comentarios (Con Editar, Ocultar y Eliminar) ----------
+function abrirComentarios(clave) {
+  vidActivo = clave;
+  actualizarModalComentarios();
+  abrir('mComentarios');
+}
+
+function autorActualCom() {
+  return (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : usuario;
+}
+
+function uidActualCom() {
+  return (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : localStorage.getItem('lg_device_id') || (function() {
+    var id = 'dev_' + Date.now();
+    localStorage.setItem('lg_device_id', id);
+    return id;
+  })();
+}
+
+function actualizarModalComentarios() {
+  var v = buscarVideo(vidActivo);
+  var caja = document.getElementById('listaCom');
+  var coms = (v && v.comentarios) || [];
+  var visibles = coms.filter(function(c) { return !c.oculto; });
+
+  if (visibles.length === 0) {
+    caja.innerHTML = '<div style="color:#888;">Sé el primero en comentar.</div>';
+    return;
+  }
+
+  var miUid = uidActualCom();
+  var miNombre = autorActualCom();
+  var esAdmin = localStorage.getItem('lg_es_admin') === '1';
+
+  caja.innerHTML = coms.map(function(c, idx) {
+    if (c.oculto && !esAdmin) return '';
+    var esMio = (c.uid && c.uid === miUid) || (c.autor === miNombre) || esAdmin;
+    var botones = '';
+    if (esMio) {
+      botones = ' <span style="margin-left:8px; font-size:12px;">' +
+        '<a href="javascript:void(0)" onclick="editarCom(' + idx + ')" style="color:#3ea6ff; text-decoration:none; margin-right:6px;">✏️ Editar</a>' +
+        '<a href="javascript:void(0)" onclick="ocultarCom(' + idx + ')" style="color:#ffb74d; text-decoration:none; margin-right:6px;">' + (c.oculto ? '👁️ Mostrar' : '🙈 Ocultar') + '</a>' +
+        '<a href="javascript:void(0)" onclick="eliminarCom(' + idx + ')" style="color:#ff5252; text-decoration:none;">🗑️ Quitar</a>' +
+      '</span>';
+    }
+    var estiloOculto = c.oculto ? 'opacity:0.5; border-left:2px solid #ffb74d; padding-left:6px;' : '';
+    return '<div style="margin-bottom:8px; ' + estiloOculto + '"><b>' + escaparHTML(c.autor) + ':</b> ' + escaparHTML(c.texto) + botones + '</div>';
+  }).join('');
+  caja.scrollTop = caja.scrollHeight;
+}
+
+function guardarListaComentarios(v) {
+  if (db && v.docId) {
+    db.collection('videos').doc(v.docId).update({
+      comentarios: v.comentarios
+    }).catch(function() {
+      alert('No se pudo actualizar el comentario en la nube.');
+    });
+  } else {
+    guardarLocal();
+    actualizarModalComentarios();
+    mostrarVideos();
+  }
+}
+
+function enviarCom() {
+  var input = document.getElementById('txtCom');
+  var texto = input.value.trim();
+  var v = buscarVideo(vidActivo);
+  if (!texto || !v) return;
+
+  var com = {
+    autor: autorActualCom(),
+    uid: uidActualCom(),
+    texto: texto,
+    fecha: Date.now(),
+    oculto: false
+  };
+  input.value = '';
+  v.comentarios = v.comentarios || [];
+  v.comentarios.push(com);
+  guardarListaComentarios(v);
+}
+
+function editarCom(idx) {
+  var v = buscarVideo(vidActivo);
+  if (!v || !v.comentarios || !v.comentarios[idx]) return;
+  var nuevoTexto = prompt('Edita tu comentario:', v.comentarios[idx].texto);
+  if (nuevoTexto === null) return;
+  nuevoTexto = nuevoTexto.trim();
+  if (!nuevoTexto) return;
+  v.comentarios[idx].texto = nuevoTexto + ' (editado)';
+  guardarListaComentarios(v);
+}
+
+function ocultarCom(idx) {
+  var v = buscarVideo(vidActivo);
+  if (!v || !v.comentarios || !v.comentarios[idx]) return;
+  v.comentarios[idx].oculto = !v.comentarios[idx].oculto;
+  guardarListaComentarios(v);
+}
+
+function eliminarCom(idx) {
+  var v = buscarVideo(vidActivo);
+  if (!v || !v.comentarios || !v.comentarios[idx]) return;
+  if (!confirm('¿Seguro que deseas eliminar este comentario?')) return;
+  v.comentarios.splice(idx, 1);
+  guardarListaComentarios(v);
+}
+
+document.getElementById('txtCom').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') enviarCom();
+});
+
 
   // ---------- Anuncios ----------
   function enviarAnuncio() {
