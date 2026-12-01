@@ -397,28 +397,43 @@
   });
 
   function darLike(id) {
-    
+    var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
     if (!v) return;
+    if (v.liked) return;
+    v.liked = true;
     v.likes = (v.likes || 0) + 1;
     v.vistas = (v.vistas || 1) + 1;
     mostrarVideos();
     if (db && v.docId) {
-      db.collection('videos').doc(v.docId).update({
-        likes: firebase.firestore.FieldValue.increment(1),
-        vistas: firebase.firestore.FieldValue.increment(1)
-      });
+        db.collection('videos').doc(v.docId).update({
+            likes: firebase.firestore.FieldValue.increment(1),
+            vistas: firebase.firestore.FieldValue.increment(1)
+        });
     }
-  }
+}
+
 
   function compartirVideo(id) {
     var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
     if (!v) return;
     v.vistas = (v.vistas || 1) + 1;
     mostrarVideos();
-    if (db && v.docId) db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
-    if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
-    alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
-  }
+    if (db && v.docId)
+        db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
+
+    if (navigator.share) {
+        navigator.share({
+            title: v.titulo,
+            text: 'Mira este video en Luis Gamer: ' + v.titulo,
+            url: window.location.href
+        }).catch(function(err) { console.log(err); });
+    } else {
+        if (navigator.clipboard)
+            navigator.clipboard.writeText(window.location.href);
+        alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
+    }
+}
+
 
   function descargarVideo(id) {
     var v = videos.find(function(x) { return String(x.id) === String(id); });
