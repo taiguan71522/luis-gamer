@@ -141,6 +141,9 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
     <button class="btn-azul" onclick="abrir('mAnuncios')">📢 Anuncios</button>
     <button class="btn-rojo" onclick="abrir('mVivo')">🔴 En Vivo</button>
     <button onclick="abrir('mSubir')">➕ Agregar Video</button>
+
+<button id="btnEstudioClipsAdmin" onclick="abrirEstudioClipsAdmin()" style="background:#7b1fa2; color:#fff; font-weight:bold;">✂️ Estudio Clips</button>
+
     <div class="perfil-wrap">
   <button id="btnPerfil" class="avatar-btn" onclick="toggleMenuYT(event)" title="Cuenta">👤</button>
   <div id="menuYT" class="yt-menu">
@@ -299,6 +302,72 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
     </div>
   </div>
 </div>
+
+
+<!-- VENTANA ESTUDIO DE CLIPS (CREADOR Y SUSCRIPTORES) -->
+<div id="vistaEstudioClips" style="display:none; position:fixed; inset:0; background:#0f0f0f; z-index:9500; overflow-y:auto; padding:20px;">
+  <div style="max-width:1000px; margin:0 auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #333; padding-bottom:14px; margin-bottom:20px;">
+      <h2 style="margin:0; color:#e040fb;">✂️ Estudio de Clips y Publicación Multired</h2>
+      <button onclick="cerrarEstudioClipsAdmin()" style="background:#333; color:#fff; padding:8px 16px; border-radius:20px;">← Volver a Luis Gamer</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
+      <!-- PANEL IZQUIERDO: MANDATO Y RECORTE -->
+      <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
+        <h3 style="margin-top:0; font-size:16px;">1. Configura tu Clip y Mandato</h3>
+
+        <label style="font-size:12px; color:#aaa;">Enlace del video o directo de origen (YouTube):</label>
+        <input type="text" id="clipUrlOrigen" placeholder="https://youtube.com..." style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+
+        <div style="display:flex; gap:10px; margin-bottom:12px;">
+          <div style="flex:1;">
+            <label style="font-size:12px; color:#aaa;">Inicio (segundos):</label>
+            <input type="number" id="clipInicioSeg" value="0" min="0" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:12px; color:#aaa;">Fin (segundos):</label>
+            <input type="number" id="clipFinSeg" value="30" min="1" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+          </div>
+        </div>
+
+        <label style="font-size:12px; color:#aaa;">Mandato (¿De qué trata el momento o qué quieres lograr?):</label>
+        <textarea id="clipMandatoTxt" rows="3" placeholder="Ej: Jugada épica ganando la partida al último segundo, tono emocionante para Shorts y TikTok" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
+
+        <button onclick="generarClipConMandato()" style="width:100%; background:#8e24aa; color:#fff; font-weight:bold; padding:12px; border-radius:8px; font-size:14px;">⚡ Generar Clip y Textos Listos</button>
+      </div>
+
+      <!-- PANEL DERECHO: VISTA PREVIA Y SUBIDA A TUS REDES -->
+      <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
+        <h3 style="margin-top:0; font-size:16px;">2. Vista Previa y Subida a tus Canales</h3>
+
+        <div id="clipPreviewBox" style="background:#000; border-radius:8px; height:210px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:12px; overflow:hidden;">
+          Aquí aparecerá tu clip recortado
+        </div>
+
+        <label style="font-size:12px; color:#aaa;">Título y Hashtags generados (edítalos si quieres):</label>
+        <textarea id="clipResultadoTexto" rows="4" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button onclick="copiarTextoClip()" style="background:#333; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Título y Hashtags</button>
+          <button onclick="publicarClipEnLuisGamer()" style="background:#1976d2; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🚀 Publicar en mis Shorts</button>
+        </div>
+
+        <div style="border-top:1px solid #333; padding-top:12px;">
+          <div style="font-size:12px; color:#aaa; margin-bottom:8px;">Subir directamente a tus canales oficiales:</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <a href="https://youtube.com" target="_blank" rel="noopener" style="background:#d32f2f; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">▶️ YouTube Studio</a>
+            <a href="https://tiktok.com" target="_blank" rel="noopener" style="background:#000; border:1px solid #555; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">🎵 TikTok Studio</a>
+            <a href="https://instagram.com" target="_blank" rel="noopener" style="background:#c2185b; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">📸 Instagram Reels</a>
+            <a href="https://facebook.com" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">📘 Facebook Reels</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 
 <!-- MODAL COMENTARIOS -->
 <div id="mComentarios" class="modal">
@@ -1459,6 +1528,113 @@ if (typeof db !== 'undefined' && db) {
         renderizarCanalesEnVivoAuto();
     });
 }
+
+
+// ---------- ESTUDIO DE CLIPS (SOLO CREADOR Y SUSCRIPTORES DE LUIS GAMER) ----------
+var ultimoClipGenerado = null;
+
+function puedeUsarEstudioClips() {
+    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
+        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+    if (esAdmin) return { ok: true };
+
+    if (!usuarioActualYT) {
+        return { ok: false, motivo: 'login' };
+    }
+
+    var sigueALuisGamer = (Array.isArray(subs) && subs.indexOf('Luis Gamer') !== -1) ||
+        (localStorage.getItem('sub_canal_Luis Gamer') === '1');
+
+    if (!sigueALuisGamer) {
+        return { ok: false, motivo: 'sub' };
+    }
+
+    return { ok: true };
+}
+
+function abrirEstudioClipsAdmin() {
+    var permiso = puedeUsarEstudioClips();
+    if (!permiso.ok) {
+        if (permiso.motivo === 'login') {
+            alert('🔒 Función exclusiva para suscriptores: Inicia sesión con tu cuenta y suscríbete a Luis Gamer para desbloquear el Estudio de Clips.');
+            abrir('mCrearCanal');
+        } else {
+            alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" para desbloquear gratis el Estudio de Clips.');
+        }
+        return;
+    }
+    document.getElementById('vistaEstudioClips').style.display = 'block';
+}
+
+function cerrarEstudioClipsAdmin() {
+    document.getElementById('vistaEstudioClips').style.display = 'none';
+}
+
+function generarClipConMandato() {
+    var url = document.getElementById('clipUrlOrigen').value.trim();
+    var ini = parseInt(document.getElementById('clipInicioSeg').value, 10) || 0;
+    var fin = parseInt(document.getElementById('clipFinSeg').value, 10) || (ini + 30);
+    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momento épico en directo';
+
+    var idYT = (typeof extraerIdYT === 'function') ? extraerIdYT(url) : null;
+    if (!idYT) {
+        alert('Pega un enlace válido de YouTube para recortar el fragmento.');
+        return;
+    }
+
+    var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1';
+    document.getElementById('clipPreviewBox').innerHTML = '<iframe src="' + embedClip + '" style="width:100%; height:100%; border:none;" allowfullscreen allow="autoplay"></iframe>';
+
+    var tituloGenerado = '🔥 ' + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' | Luis Gamer';
+    var hashtags = '#LuisGamer #Gaming #Shorts #Clips #Viral #Directo #Gameplay';
+    document.getElementById('clipResultadoTexto').value = tituloGenerado + '\n\n' + hashtags;
+
+    ultimoClipGenerado = {
+        titulo: tituloGenerado,
+        url: embedClip,
+        categoria: 'Shorts'
+    };
+}
+
+function copiarTextoClip() {
+    var caja = document.getElementById('clipResultadoTexto');
+    if (!caja || !caja.value.trim()) {
+        alert('Primero genera el clip con tu mandato.');
+        return;
+    }
+    caja.select();
+    document.execCommand('copy');
+    alert('¡Título y hashtags copiados al portapapeles!');
+}
+
+function publicarClipEnLuisGamer() {
+    if (!ultimoClipGenerado) {
+        alert('Primero presiona "Generar Clip y Textos Listos".');
+        return;
+    }
+    if (!db) {
+        alert('Base de datos no conectada.');
+        return;
+    }
+    var tituloFinal = document.getElementById('clipResultadoTexto').value.split('\n')[0].trim() || ultimoClipGenerado.titulo;
+    db.collection('videos').add({
+        titulo: tituloFinal,
+        canal: (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Luis Gamer',
+        url: ultimoClipGenerado.url,
+        categoria: 'Shorts',
+        vistas: 1,
+        likes: 0,
+        autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : '',
+        creado: Date.now()
+    }).then(function() {
+        alert('¡Clip publicado en la sección Shorts de Luis Gamer!');
+        cerrarEstudioClipsAdmin();
+    }).catch(function(err) {
+        alert('Error al publicar clip: ' + err.message);
+    });
+}
+
+
 
 </script>
 
