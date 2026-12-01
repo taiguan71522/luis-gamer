@@ -661,7 +661,8 @@ function compartirVideo(id) {
 
 
 function toggleSub(canal) {
-  if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
+  var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+  if (esAdmin && canal === 'Luis Gamer') {
     alert('No puedes seguir tu propio canal como administrador.');
     return;
   }
@@ -671,6 +672,17 @@ function toggleSub(canal) {
   localStorage.setItem('lg_s', JSON.stringify(subs));
   mostrarSubs();
   mostrarVideos();
+
+  if (db) {
+    var uidSeguidor = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom();
+    var nombreSeguidor = (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Seguidor';
+    db.collection('suscripciones').doc(canal + '_' + uidSeguidor).set({
+      canal: canal,
+      uid: uidSeguidor,
+      usuario: nombreSeguidor,
+      fecha: Date.now()
+    }, { merge: true });
+  }
 }
 
 function mostrarSubs() {
@@ -1079,9 +1091,21 @@ function cambiarTabCanal(tab) {
 
 function renderizarVistaCanal() {
     var esMiPropioCanal = usuarioActualYT && (usuarioActualYT.nombre === canalViendoNombre);
+    var esCreadorPrincipal = esMiPropioCanal && (
+        (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com') ||
+        localStorage.getItem('lg_es_admin') === '1'
+    );
+
     var misVideos = videos.filter(function(v) {
-        return (v.canal || '').toLowerCase() === (canalViendoNombre || '').toLowerCase();
+        var cVideo = (v.canal || '').toLowerCase();
+        var cViendo = (canalViendoNombre || '').toLowerCase();
+        if (esCreadorPrincipal && (cVideo === 'luis gamer' || !v.autorUid || (usuarioActualYT && v.autorUid === usuarioActualYT.uid))) {
+            return true;
+        }
+        return cVideo === cViendo || (usuarioActualYT && esMiPropioCanal && v.autorUid && v.autorUid === usuarioActualYT.uid);
     });
+
+    var totalVids = misVideos.length;
 
     if (tabCanalActual === 'shorts') {
         misVideos = misVideos.filter(function(v) { return (v.categoria || '').toLowerCase() === 'shorts'; });
@@ -1108,23 +1132,62 @@ function renderizarVistaCanal() {
     tit.innerText = canalViendoNombre;
 
     var handleTxt = (esMiPropioCanal && usuarioActualYT.handle) ? usuarioActualYT.handle : '@' + canalViendoNombre.toLowerCase().replace(/\s+/g, '');
-    var totalVids = videos.filter(function(v) { return (v.canal || '').toLowerCase() === (canalViendoNombre || '').toLowerCase(); }).length;
+    stats.innerText = handleTxt + ' • Cargando suscriptores... • ' + totalVids + ' videos';
 
     if (db) {
-        db.collection('suscriptores_canal').doc(canalViendoNombre).get().then(function(doc) {
-            var count = (doc.exists && doc.data().total) ? doc.data().total : 0;
-            stats.innerText = handleTxt + ' • ' + count + ' suscriptores • ' + totalVids + ' videos';
+        var canalConsulta = esCreadorPrincipal ? 'Luis Gamer' : canalViendoNombre;
+        var p1 = db.collection('suscriptores_canal').doc(canalConsulta).get().catch(function() { return { exists: false }; });
+        var p2 = db.collection('suscripciones').where('canal', '==', canalConsulta).get().catch(function() { return { docs: [] }; });
+        var p3 = (esCreadorPrincipal && canalViendoNombre !== 'Luis Gamer')
+            ? db.collection('suscripciones').where('canal', '==', canalViendoNombre).get().catch(function() { return { docs: [] }; })
+            : Promise.resolve({ docs: [] });
+
+        Promise.all([p1, p2, p3]).then(function(res) {
+            var docCont = res[0];
+            var snap1 = res[1];
+            var snap2 = res[2];
+
+            var nombresMap = {};
+            snap1.docs.forEach(function(d) {
+                var data = d.data() || {};
+                nombresMap[data.uid || d.id] = data.usuario || data.nombre || 'Seguidor';
+            });
+            snap2.docs.forEach(function(d) {
+                var data = d.data() || {};
+                nombresMap[data.uid || d.id] = data.usuario || data.nombre || 'Seguidor';
+            });
+
+            var listaNombres = Object.values(nombresMap);
+            var countDoc = (docCont.exists && docCont.data().total) ? Number(docCont.data().total) : 0;
+            var totalFinal = Math.max(countDoc, listaNombres.length);
+
+            stats.innerText = handleTxt + ' • ' + totalFinal + ' suscriptores • ' + totalVids + ' videos';
+
+            var cajaSubs = document.getElementById('cajaListaSuscriptoresYT');
+            if (!cajaSubs && stats && stats.parentNode) {
+                cajaSubs = document.createElement('div');
+                cajaSubs.id = 'cajaListaSuscriptoresYT';
+                cajaSubs.style.cssText = 'margin-top:8px; font-size:13px; color:#ccc; background:#1e1e1e; padding:8px 12px; border-radius:8px;';
+                stats.parentNode.appendChild(cajaSubs);
+            }
+            if (cajaSubs) {
+                if (listaNombres.length > 0) {
+                    cajaSubs.innerHTML = '<strong>👥 Suscriptores (' + totalFinal + '):</strong> ' + listaNombres.join(', ');
+                } else {
+                    cajaSubs.innerHTML = '<strong>👥 Suscriptores:</strong> ' + totalFinal + ' seguidores registrados';
+                }
+            }
         }).catch(function() {
-            stats.innerText = handleTxt + ' • ' + totalVids + ' videos';
+            stats.innerText = handleTxt + ' • 0 suscriptores • ' + totalVids + ' videos';
         });
     } else {
-        stats.innerText = handleTxt + ' • ' + totalVids + ' videos';
+        stats.innerText = handleTxt + ' • 0 suscriptores • ' + totalVids + ' videos';
     }
 
     if (btnSub) {
         btnSub.style.display = esMiPropioCanal ? 'none' : 'inline-block';
         var yaSuscrito = localStorage.getItem('sub_canal_' + canalViendoNombre) === '1';
-        btnSub.innerText = yaSuscrito ? '✔ Suscrito' : 'Suscribirse';
+        btnSub.innerText = yaSuscrito ? '✓ Suscrito' : 'Suscribirse';
     }
 
     var grid = document.getElementById('gridVideosCanal');
