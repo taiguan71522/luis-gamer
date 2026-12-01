@@ -542,6 +542,7 @@ function darLike(id) {
   }
 }
 
+function compartirVideo(id) {
   var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
   if (!v) return;
   v.vistas = (v.vistas || 1) + 1;
@@ -567,7 +568,7 @@ function toggleSub(canal) {
   if (localStorage.getItem('lg_es_admin') === '1' && canal === 'Luis Gamer') {
     alert('No puedes seguir tu propio canal como administrador.');
     return;
-  }b
+  }
   var i = subs.indexOf(canal);
   if (i !== -1) return;
   subs.push(canal);
