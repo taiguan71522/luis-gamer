@@ -1778,7 +1778,80 @@ function generarClipConMandato() {
     fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && data.items[0].mostReplayed.markers) || [];
+            var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && 
+data.items[0].mostReplayed.markers) || [];
+
+
+            var serie15 = construirSerie15Clips(markers, baseInicio);
+            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
+            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
+        })
+        .catch(function() {
+            var serie15 = construirSerie15Clips(null, baseInicio);
+            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
+            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
+        });
+}
+
+function copiarTextoClip() {
+    var caja = document.getElementById('clipResultadoTexto');
+    if (!caja || !caja.value.trim()) {
+        alert('Primero genera un corte.');
+        return;
+    }
+    caja.select();
+    document.execCommand('copy');
+    alert('¡Título y hashtags copiados!');
+}
+
+function publicarClipEnLuisGamer() {
+    if (!ultimoClipGenerado || ultimoClipGenerado.idYT === 'LOCAL') {
+        alert('Genera primero un corte desde un enlace de YouTube para publicarlo en Shorts.');
+        return;
+    }
+    if (!db) return;
+    var tituloFinal = document.getElementById('clipResultadoTexto').value.split('\n')[0].trim() || ultimoClipGenerado.titulo;
+    db.collection('videos').add({
+        titulo: tituloFinal,
+        canal: (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Luis Gamer',
+        url: ultimoClipGenerado.url,
+        categoria: 'Shorts',
+        vistas: 1,
+        likes: 0,
+        autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : '',
+        creado: Date.now()
+    }).then(function() {
+        alert('¡Corte publicado en Shorts!');
+        cerrarEstudioClipsAdmin();
+    });
+}
+
+function compartirEnPlataforma(plataforma) {
+    if (!ultimoClipGenerado) {
+        alert('Primero genera o selecciona un corte.');
+        return;
+    }
+    var texto = document.getElementById('clipResultadoTexto').value.trim() || ultimoClipGenerado.titulo;
+    var enlace = ultimoClipGenerado.urlPublica;
+
+    if (plataforma === 'nativo' && navigator.share) {
+        navigator.share({ title: ultimoClipGenerado.titulo, text: texto, url: enlace }).catch(function() {});
+        return;
+    }
+    if (plataforma === 'facebook') {
+        window.open('https://facebook.com' + encodeURIComponent(enlace), '_blank', 'noopener,width=650,height=500');
+    } else if (plataforma === 'whatsapp') {
+        window.open('https://whatsapp.com' + encodeURIComponent(texto + '\n' + enlace), '_blank', 'noopener');
+    } else if (plataforma === 'x') {
+        window.open('https://twitter.com' + encodeURIComponent(texto) + '&url=' + encodeURIComponent(enlace), '_blank', 'noopener');
+    } else if (plataforma === 'telegram') {
+        window.open('https://t.me' + encodeURIComponent(enlace) + '&text=' + encodeURIComponent(texto), '_blank', 'noopener');
+    } else {
+        copiarTextoClip();
+    }
+}
+
+
 
 // ---------- COMPARTIR CORTE DIRECTO Y REDES ACTIVAS ----------
 function compartirCorteDirectoRedes() {
