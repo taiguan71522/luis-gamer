@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luis Gamer - Estudio Pro de Clips IA</title>
+<style>
+  body { background:#0f0f0f; color:#fff; font-family:Arial,sans-serif; margin:0; padding:20px; }
+  .top-bar { max-width:1100px; margin:0 auto 15px auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .contenedor { max-width:1100px; margin:auto; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media(max-width:800px){ .contenedor { grid-template-columns:1fr; } }
+  .panel { background:#1c1c1c; border:1px solid #333; border-radius:12px; padding:20px; }
+  input, textarea, select { width:100%; box-sizing:border-box; background:#0d0d0d; color:#fff; border:1px solid #444; padding:10px; border-radius:8px; margin-top:5px; margin-bottom:12px; }
+  button { background:#2b2b2b; color:#fff; border:1px solid #555; padding:10px 15px; border-radius:8px; cursor:pointer; font-weight:bold; }
+  button:hover { background:#3d3d3d; }
+  .btn-pro { background:#7b1fa2; border-color:#ab47bc; width:100%; font-size:15px; margin-top:8px; }
+  .fila { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  #visor { width:100%; height:360px; background:#000; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid #333; }
+  #visor.vertical { max-width:260px; height:460px; margin:auto; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h2 style="margin:0;">✂️ Luis Gamer — Estudio Pro de Clips</h2>
+  <button onclick="window.location.href='index.html'" style="background:#cc0000; border-color:#ff4444;">⬅️ Volver a Luis Gamer</button>
+</div>
+
+<div class="contenedor">
+  <div class="panel">
+    <label>1. Pega enlace (YouTube, Twitch, Kick, TikTok o Directo):</label>
+    <input type="text" id="urlVideo" placeholder="https://youtube.com...">
+
+    <label>O carga un archivo de video desde tu PC / Celular:</label>
+    <input type="file" id="archivoLocal" accept="video/*" onchange="cargarLocal(this)">
+
+    <div class="fila">
+      <div style="flex:1;"><label>Inicio (min:seg o seg):</label><input type="text" id="tIni" value="0:00"></div>
+      <div style="flex:1;"><label>Fin (min:seg o seg):</label><input type="text" id="tFin" value="0:30"></div>
+    </div>
+
+    <div class="fila">
+      <button onclick="sumarSeg(15)">+15s</button>
+      <button onclick="sumarSeg(30)">+30s</button>
+      <button onclick="sumarSeg(45)">+45s</button>
+      <button onclick="sumarSeg(60)">+60s</button>
+      <button onclick="vistaPreviaRapida()" style="background:#1565c0;">▶️ Vista Previa</button>
+    </div>
+
+    <label>Mandato / Descripción viral:</label>
+    <input type="text" id="mandato" placeholder="Ej: Jugada épica en el último segundo">
+
+    <button class="btn-pro" onclick="procesarMp4Real()">⚡ RENDERIZAR Y DESCARGAR CLIP MP4 REAL</button>
+    <div id="estadoRender" style="margin-top:10px; font-size:13px; color:#69f0ae;"></div>
+  </div>
+
+  <div class="panel">
+    <div class="fila" style="justify-content:space-between; align-items:center;">
+      <b>Vista Previa del Corte</b>
+      <div>
+        <button onclick="cambiarFormato('16:9')">16:9 Horizontal</button>
+        <button onclick="cambiarFormato('9:16')">9:16 Shorts/TikTok</button>
+      </div>
+    </div>
+
+    <div id="visor">Aquí aparecerá tu clip</div>
+
+    <label style="margin-top:12px; display:block;">Título y Hashtags:</label>
+    <textarea id="textoPost" rows="3"></textarea>
+
+    <div class="fila">
+      <button onclick="compartir('nativo')">📲 Compartir App</button>
+      <button onclick="compartir('whatsapp')">💬 WhatsApp</button>
+      <button onclick="compartir('facebook')">📘 Facebook</button>
+      <button onclick="compartir('x')">✖ X</button>
+      <button onclick="compartir('telegram')">✈️ Telegram</button>
+      <button onclick="compartir('tiktok')">🎵 Copiar para TikTok/IG</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let formatoActual = '16:9';
+let urlLocal = '';
+let linkFinalClip = '';
+
+function aSegundos(v) {
+  v = String(v || '0').trim();
+  if (/^\d+$/.test(v)) return parseInt(v, 10);
+  const p = v.split(':').map(Number);
+  if (p.length === 2) return (p[0] * 60) + (p[1] || 0);
+  if (p.length === 3) return (p[0] * 3600) + (p[1] * 60) + (p[2] || 0);
+  return 0;
+}
+
+function aMinSeg(s) {
+  s = Math.max(0, Math.floor(s));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function sumarSeg(extra) {
+  const ini = aSegundos(document.getElementById('tIni').value);
+  document.getElementById('tFin').value = aMinSeg(ini + extra);
+}
+
+function cambiarFormato(fmt) {
+  formatoActual = fmt;
+  const visor = document.getElementById('visor');
+  if (fmt === '9:16') visor.classList.add('vertical');
+  else visor.classList.remove('vertical');
+}
+
+function extraerIdYT(url) {
+  if (/^[a-zA-Z0-9_-]{11}$/.test(url.trim())) return url.trim();
+  const m = url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+function cargarLocal(input) {
+  if (input.files && input.files[0]) {
+    urlLocal = URL.createObjectURL(input.files[0]);
+    vistaPreviaRapida();
+  }
+}
+
+function vistaPreviaRapida() {
+  const ini = aSegundos(document.getElementById('tIni').value);
+  const fin = Math.max(ini + 1, aSegundos(document.getElementById('tFin').value));
+  const rawUrl = document.getElementById('urlVideo').value.trim();
+  const visor = document.getElementById('visor');
+  const desc = document.getElementById('mandato').value.trim() || 'Clip destacado';
+
+  if (urlLocal) {
+    visor.innerHTML = `<video src="${urlLocal}#t=${ini},${fin}" controls autoplay style="width:100%;height:100%;"></video>`;
+    linkFinalClip = window.location.href;
+  } else {
+    const idYT = extraerIdYT(rawUrl);
+    if (!idYT) {
+      visor.innerHTML = '<div style="padding:15px;text-align:center;color:#ffab40;">Usa el botón morado <b>RENDERIZAR Y DESCARGAR CLIP MP4 REAL</b> para procesar este enlace.</div>';
+      linkFinalClip = rawUrl;
+    } else {
+      visor.innerHTML = `<iframe src="https://youtube.com{idYT}?start=${ini}&end=${fin}&autoplay=1&rel=0" style="width:100%;height:100%;border:none;" allowfullscreen></iframe>`;
+      linkFinalClip = `https://youtube.com${idYT}&t=${ini}s`;
+    }
+  }
+  document.getElementById('textoPost').value = `🔥 ${desc} (${fin - ini}s) | Luis Gamer\n\n#LuisGamer #Gaming #Shorts #Clips #Viral`;
+}
+
+async function procesarMp4Real() {
+  const url = document.getElementById('urlVideo').value.trim();
+  const inicio = aSegundos(document.getElementById('tIni').value);
+  const fin = aSegundos(document.getElementById('tFin').value);
+  const estado = document.getElementById('estadoRender');
+
+  if (!url) return alert('Pega primero el enlace de YouTube, Twitch, Kick o TikTok.');
+  estado.innerHTML = '⏳ Descargando y recortando clip en servidor... espera unos segundos...';
+
+  try {
+    const resp = await fetch('http://localhost:3000/api/generar-clip', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, inicio, fin, formato: formatoActual })
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error || 'Error desconocido');
+
+    linkFinalClip = data.mp4Url;
+    document.getElementById('visor').innerHTML = `<video src="${data.mp4Url}" controls autoplay style="width:100%;height:100%;"></video>`;
+    estado.innerHTML = `✅ ¡Listo! <a href="${data.mp4Url}" download="clip_luis_gamer.mp4" style="color:#3ea6ff;font-weight:bold;">⬇️ Haz clic aquí para descargar el MP4</a>`;
+  } catch (e) {
+    estado.innerHTML = `<span style="color:#ff5252;">❌ ${e.message} (Verifica que la ventana negra de node server.js esté abierta)</span>`;
+  }
+}
+
+function compartir(red) {
+  const texto = document.getElementById('textoPost').value.trim();
+  const enlace = linkFinalClip || window.location.href;
+  const full = `${texto}\n\n${enlace}`;
+
+  if (red === 'nativo' && navigator.share) {
+    navigator.share({ title: 'Clip Luis Gamer', text: texto, url: enlace }).catch(() => {});
+  } else if (red === 'whatsapp') {
+    window.open(`https://whatsapp.com{encodeURIComponent(full)}`, '_blank');
+  } else if (red === 'facebook') {
+    window.open(`https://facebook.com{encodeURIComponent(enlace)}`, '_blank');
+  } else if (red === 'x') {
+    window.open(`https://twitter.com{encodeURIComponent(texto)}&url=${encodeURIComponent(enlace)}`, '_blank');
+  } else if (red === 'telegram') {
+    window.open(`https://t.me{encodeURIComponent(enlace)}&text=${encodeURIComponent(texto)}`, '_blank');
+  } else {
+    navigator.clipboard.writeText(full);
+    alert('Texto y enlace copiados al portapapeles.');
+  }
+}
+</script>
+</body>
+</html>
