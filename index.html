@@ -309,88 +309,94 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
 </div>
 
 
-<!-- VENTANA ESTUDIO DE CLIPS (CREADOR Y SUSCRIPTORES) -->
-<div id="vistaEstudioClips" style="display:none; position:fixed; inset:0; background:#0f0f0f; z-index:9500; overflow-y:auto; padding:20px;">
-  <div style="max-width:1000px; margin:0 auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #333; padding-bottom:14px; margin-bottom:20px;">
-      <h2 style="margin:0; color:#e040fb;">✂️ Estudio de Clips y Publicación Multired</h2>
-      <button onclick="cerrarEstudioClipsAdmin()" style="background:#333; color:#fff; padding:8px 16px; border-radius:20px;">← Volver a Luis Gamer</button>
+<!-- VENTANA ESTUDIO DE CLIPS COMPLETA -->
+<div id="vistaEstudioClips" style="display:none; position:fixed; inset:0; background:#0f0f0f; z-index:9500; overflow-y:auto; padding:16px;">
+  <div style="max-width:1050px; margin:0 auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #333; padding-bottom:12px; margin-bottom:16px;">
+      <h2 style="margin:0; color:#e040fb; font-size:20px;">✂️ Estudio de Clips: Ver, Editar y Compartir</h2>
+      <button type="button" onclick="cerrarEstudioClipsAdmin()" style="background:#333; color:#fff; padding:8px 16px; border-radius:20px;">← Volver</button>
     </div>
 
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
-      <!-- PANEL IZQUIERDO: MANDATO Y RECORTE -->
-      <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
-        <h3 style="margin-top:0; font-size:16px;">1. Configura tu Clip y Mandato</h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:18px;">
+      <!-- PANEL 1: ORIGEN, EDICIÓN DE TIEMPOS Y MANDATO -->
+      <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #333;">
+        <h3 style="margin-top:0; font-size:15px; color:#fff;">1. Elige Video o Directo y Edita el Corte</h3>
 
-        <label style="font-size:12px; color:#aaa;">Enlace del video o directo de origen (YouTube):</label>
-        <input type="text" id="clipUrlOrigen" placeholder="https://youtube.com..." style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+        <label style="font-size:12px; color:#aaa;">Opción A — Enlace de YouTube (Video o Directo):</label>
+        <input type="text" id="clipUrlOrigen" placeholder="https://youtube.com..." style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
 
-               <div style="display:flex; gap:10px; margin-bottom:8px;">
+        <div style="margin-bottom:12px; background:#222; padding:8px 10px; border-radius:6px; border:1px dashed #666;">
+          <label style="font-size:12px; color:#b39ddb; display:block; margin-bottom:4px;">Opción B — Cargar video desde tu PC / Celular (100% visible y descargable):</label>
+          <input type="file" id="clipArchivoLocal" accept="video/*" onchange="cargarVideoLocalEnEstudio(this)" style="font-size:12px; color:#ccc; width:100%;">
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:8px;">
           <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Inicio (ej: 1:20 o 80):</label>
-            <input type="text" id="clipInicioSeg" value="0:00" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="font-size:12px; color:#aaa;">Inicio (ej: 1:20):</label>
+            <input type="text" id="clipInicioSeg" value="0:00" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:9px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
           </div>
           <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Fin (ej: 1:50 o 110):</label>
-            <input type="text" id="clipFinSeg" value="0:30" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:10px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="font-size:12px; color:#aaa;">Fin (ej: 1:50):</label>
+            <input type="text" id="clipFinSeg" value="0:30" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:9px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
           </div>
         </div>
 
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-          <div style="display:flex; gap:6px;">
-            <button type="button" onclick="aplicarDuracionRapidaClip(15)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+15s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(30)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+30s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(45)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+45s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(60)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:4px 9px; border-radius:6px;">+60s</button>
+          <div style="display:flex; gap:5px;">
+            <button type="button" onclick="aplicarDuracionRapidaClip(15)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+15s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(30)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+30s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(45)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+45s</button>
+            <button type="button" onclick="aplicarDuracionRapidaClip(60)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+60s</button>
           </div>
-          <span id="clipInfoDuracion" style="font-size:12px; color:#69f0ae; font-weight:bold;">⏱️ 30s (Ideal para las 4 redes)</span>
+          <span id="clipInfoDuracion" style="font-size:11px; color:#69f0ae; font-weight:bold;">⏱️ 30s</span>
         </div>
 
+        <label style="font-size:12px; color:#aaa;">Mandato / Descripción del corte:</label>
+        <textarea id="clipMandatoTxt" rows="2" placeholder="Ej: Jugada épica en directo" style="width:100%; box-sizing:border-box; padding:9px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
 
-        <label style="font-size:12px; color:#aaa;">Mandato (¿De qué trata el momento o qué quieres lograr?):</label>
-        <textarea id="clipMandatoTxt" rows="3" placeholder="Ej: Jugada épica ganando la partida al último segundo, tono emocionante para Shorts y TikTok" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
-
-        <button onclick="generarClipConMandato()" style="width:100%; background:#8e24aa; color:#fff; font-weight:bold; padding:12px; border-radius:8px; font-size:14px;">⚡ Generar Clip y Textos Listos</button>
+        <button type="button" onclick="generarClipConMandato()" style="width:100%; background:#8e24aa; color:#fff; font-weight:bold; padding:12px; border-radius:8px; font-size:14px;">⚡ Generar Serie de 15 Cortes</button>
       </div>
 
-      <!-- PANEL DERECHO: VISTA PREVIA Y SUBIDA A TUS REDES -->
-      <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
-        <h3 style="margin-top:0; font-size:16px;">2. Vista Previa y Subida a tus Canales</h3>
-
-         <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; max-height:115px; overflow-y:auto; padding:4px; background:#141414; border-radius:8px; margin-bottom:10px;"></div>
-
-       
-
-
-<div id="clipPreviewBox" style="background:#000; border-radius:8px; height:210px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:12px; overflow:hidden;">
-          Aquí aparecerá tu clip recortado
+      <!-- PANEL 2: VISTA PREVIA EN VIVO, EDICIÓN Y COMPARTIR -->
+      <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #333;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0; font-size:15px; color:#fff;">2. Vista Previa y Edición del Corte</h3>
+          <div style="display:flex; gap:5px;">
+            <button type="button" onclick="cambiarFormatoVistaClip('16:9')" style="background:#333; color:#fff; font-size:11px; padding:4px 8px; border-radius:6px;">16:9 Horizontal</button>
+            <button type="button" onclick="cambiarFormatoVistaClip('9:16')" style="background:#4a148c; color:#fff; font-size:11px; padding:4px 8px; border-radius:6px;">9:16 Shorts/TikTok</button>
+          </div>
         </div>
 
-        <label style="font-size:12px; color:#aaa;">Título y Hashtags generados (edítalos si quieres):</label>
-        <textarea id="clipResultadoTexto" rows="4" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
+        <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; max-height:95px; overflow-y:auto; padding:6px; background:#141414; border-radius:8px; margin-bottom:10px;"></div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-          <button onclick="copiarTextoClip()" style="background:#333; color:#ffCf; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Título y Hashtags</button>
-          <button onclick="publicarClipEnLuisGamer()" style="background:#1976d2; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🚀 Publicar en mis Shorts</button>
-
-<button onclick="compartirCorteDirectoRedes()" style="background:#2e7d32; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">📤 Compartir Corte Directo</button>
-
+        <div id="clipPreviewBox" style="background:#000; border-radius:8px; height:240px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:10px; overflow:hidden; margin-left:auto; margin-right:auto; width:100%;">
+          Aquí se verá tu corte antes de compartirlo
         </div>
 
-        <div style="border-top:1px solid #333; padding-top:12px;">
-          <div style="font-size:12px; color:#aaa; margin-bottom:8px;">Subir directamente a tus canales oficiales:</div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-            <a href="https://youtube.com" target="_blank" rel="noopener" style="background:#d32f2f; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">▶️ YouTube Studio</a>
-            <a href="https://tiktok.com" target="_blank" rel="noopener" style="background:#000; border:1px solid #555; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">🎵 TikTok Studio</a>
-            <a href="https://instagram.com" target="_blank" rel="noopener" style="background:#c2185b; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">📸 Instagram Reels</a>
-            <a href="https://facebook.com" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; text-align:center; padding:9px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">📘 Facebook Reels</a>
+        <label style="font-size:12px; color:#aaa;">Edita el Título y Hashtags antes de compartir:</label>
+        <textarea id="clipResultadoTexto" rows="3" style="width:100%; box-sizing:border-box; padding:9px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button type="button" onclick="aplicarEdicionManualClip()" style="background:#f57c00; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🔄 Aplicar Edición al Corte</button>
+          <button type="button" onclick="copiarTextoClip()" style="background:#333; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Texto</button>
+          <button type="button" onclick="publicarClipEnLuisGamer()" style="background:#1976d2; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🚀 Publicar en Shorts</button>
+        </div>
+
+        <div style="border-top:1px solid #333; padding-top:10px;">
+          <div style="font-size:12px; color:#aaa; margin-bottom:8px;">Compartir este corte en cualquier plataforma:</div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px;">
+            <button type="button" onclick="compartirEnPlataforma('nativo')" style="background:#2e7d32; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">📲 Compartir (App)</button>
+            <button type="button" onclick="compartirEnPlataforma('facebook')" style="background:#1565c0; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">📘 Facebook</button>
+            <button type="button" onclick="compartirEnPlataforma('whatsapp')" style="background:#00897b; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">💬 WhatsApp</button>
+            <button type="button" onclick="compartirEnPlataforma('x')" style="background:#222; border:1px solid #555; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">✖️ X / Twitter</button>
+            <button type="button" onclick="compartirEnPlataforma('telegram')" style="background:#0288d1; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">✈️ Telegram</button>
+            <a href="https://tiktok.com" target="_blank" rel="noopener" style="background:#000; border:1px solid #555; color:#fff; text-align:center; padding:8px; border-radius:6px; text-decoration:none; font-size:12px; font-weight:bold;">🎵 TikTok / IG</a>
           </div>
         </div>
       </div>
     </div>
   </div>
 </div>
-
 
 
 <!-- MODAL COMENTARIOS -->
@@ -1554,8 +1560,9 @@ if (typeof db !== 'undefined' && db) {
 }
 
 
-// ---------- ESTUDIO DE CLIPS (SOLO CREADOR Y SUSCRIPTORES DE LUIS GAMER) ----------
+// ---------- ESTUDIO DE CLIPS COMPLETO Y COMPARTIR ----------
 var ultimoClipGenerado = null;
+var videoLocalUrlEstudio = null;
 
 function abrirEstudioClipsAdmin() {
     var userFirebase = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
@@ -1571,7 +1578,6 @@ function abrirEstudioClipsAdmin() {
 
     var emailActual = (sesionActiva.email || '').toLowerCase();
     var esCreador = (emailActual === 'taiguan71522@gmail.com' || emailActual === 'taiguan7@gmail.com');
-
     if (esCreador) {
         document.getElementById('vistaEstudioClips').style.display = 'block';
         return;
@@ -1584,20 +1590,37 @@ function abrirEstudioClipsAdmin() {
                 if (doc.exists) {
                     document.getElementById('vistaEstudioClips').style.display = 'block';
                 } else {
-                    alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" primero para desbloquear el Estudio de Clips.');
+                    alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" primero.');
                 }
             })
             .catch(function() {
-                alert('No se pudo verificar tu suscripción. Asegúrate de seguir a Luis Gamer.');
+                alert('Asegúrate de seguir a Luis Gamer para entrar.');
             });
-    } else {
-        alert('Conéctate a internet e inicia sesión para verificar tu suscripción.');
     }
 }
 
-
 function cerrarEstudioClipsAdmin() {
     document.getElementById('vistaEstudioClips').style.display = 'none';
+}
+
+function cargarVideoLocalEnEstudio(input) {
+    if (!input || !input.files || !input.files[0]) return;
+    if (videoLocalUrlEstudio) URL.revokeObjectURL(videoLocalUrlEstudio);
+    videoLocalUrlEstudio = URL.createObjectURL(input.files[0]);
+    document.getElementById('clipUrlOrigen').value = 'LOCAL:' + input.files[0].name;
+    generarClipConMandato();
+}
+
+function cambiarFormatoVistaClip(modo) {
+    var box = document.getElementById('clipPreviewBox');
+    if (!box) return;
+    if (modo === '9:16') {
+        box.style.width = '185px';
+        box.style.height = '310px';
+    } else {
+        box.style.width = '100%';
+        box.style.height = '240px';
+    }
 }
 
 function convertirTiempoASegundos(valor) {
@@ -1626,50 +1649,38 @@ function actualizarDuracionClipUI() {
     var dur = fin - ini;
     var lbl = document.getElementById('clipInfoDuracion');
     if (!lbl) return;
-
     if (dur <= 0) {
         lbl.style.color = '#ff5252';
-        lbl.textContent = '⚠️ El tiempo final debe ser mayor al inicial';
-    } else if (dur <= 45) {
-        lbl.style.color = '#69f0ae';
-        lbl.textContent = '⏱️ ' + dur + 's (Ideal para Shorts, TikTok, Reels y FB)';
-    } else if (dur <= 90) {
-        lbl.style.color = '#ffd740';
-        lbl.textContent = '⏱️ ' + dur + 's (Apto para todas las redes)';
-    } else if (dur <= 180) {
-        lbl.style.color = '#ffab40';
-        lbl.textContent = '⏱️ ' + dur + 's (Solo YouTube Shorts y TikTok; largo para IG/FB)';
+        lbl.textContent = '⚠️ Fin debe ser mayor';
     } else {
-        lbl.style.color = '#ff5252';
-        lbl.textContent = '⚠️ ' + dur + 's (Supera los 3 min de Shorts)';
+        lbl.style.color = '#69f0ae';
+        lbl.textContent = '⏱️ ' + dur + 's';
     }
 }
 
 function aplicarDuracionRapidaClip(segundosExtra) {
     var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
-    var fin = ini + segundosExtra;
-    document.getElementById('clipFinSeg').value = formatearSegundosAMin(fin);
+    document.getElementById('clipFinSeg').value = formatearSegundosAMin(ini + segundosExtra);
     actualizarDuracionClipUI();
 }
 
-function detectarTiempoEnTexto(texto) {
-    var m = (texto || '').match(/(?:^|\s|minuto\s*|min\s*)(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
-    if (!m) return null;
-    if (m[3] !== undefined) {
-        return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+function aplicarEdicionManualClip() {
+    var url = document.getElementById('clipUrlOrigen').value.trim();
+    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
+    var fin = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
+    if (fin <= ini) fin = ini + 30;
+    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Corte editado';
+    var idYT = (url.indexOf('LOCAL:') === 0) ? 'LOCAL' : ((typeof extraerIdYT === 'function') ? extraerIdYT(url) : null);
+    if (!idYT) {
+        alert('Primero pega un enlace de YouTube o carga un video de tu PC/Celular.');
+        return;
     }
-    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-}
-
-function detectarTiempoEnUrlYT(url) {
-    var m = (url || '').match(/[?&](?:t|start)=(\d+)/i);
-    return m ? parseInt(m[1], 10) : null;
+    aplicarClipSugerido(idYT, ini, fin, 'Editado', mandato);
 }
 
 function construirSerie15Clips(markers, iniBase) {
     var lista = [];
     var inicio = iniBase || 15;
-
     if (markers && markers.length > 0) {
         var ordenados = markers.slice().sort(function(a, b) {
             return (b.intensityScoreNormalized || 0) - (a.intensityScoreNormalized || 0);
@@ -1680,16 +1691,12 @@ function construirSerie15Clips(markers, iniBase) {
             if (!muyCerca) lista.push(segPico);
         }
     }
-
     var cursor = inicio;
     while (lista.length < 15) {
         var existe = lista.some(function(s) { return Math.abs(s - cursor) < 25; });
-        if (!existe) {
-            lista.push(cursor);
-        }
+        if (!existe) lista.push(cursor);
         cursor += 35;
     }
-
     lista.sort(function(a, b) { return a - b; });
     return lista;
 }
@@ -1700,14 +1707,20 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
     actualizarDuracionClipUI();
 
     var duracion = fin - ini;
-    var embedClip = 'https://youtube-nocookie.com' + idYT + '?start=' + ini + '&autoplay=1&rel=0';
-    var linkDirectoYT = 'https://youtu.be' + idYT + '?t=' + ini;
+    var linkYouTubeExacto = 'https://youtube.com' + idYT + '&t=' + ini + 's';
+    var box = document.getElementById('clipPreviewBox');
 
-    document.getElementById('clipPreviewBox').innerHTML =
-        '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
-            '<iframe src="' + embedClip + '" style="width:100%; flex:1; border:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>' +
-            '<a href="' + linkDirectoYT + '" target="_blank" rel="noopener" style="background:#262626; color:#90caf9; font-size:11px; text-align:center; padding:5px; text-decoration:none;">↗️ Si el video bloquea reproducción aquí, ábrelo en el minuto ' + formatearSegundosAMin(ini) + ' en YouTube</a>' +
-        '</div>';
+    if (videoLocalUrlEstudio && idYT === 'LOCAL') {
+        box.innerHTML = '<video src="' + videoLocalUrlEstudio + '#t=' + ini + ',' + fin + '" controls autoplay playsinline style="width:100%; height:100%; background:#000;"></video>';
+    } else {
+        var origenActual = window.location.origin || 'https://github.io';
+        var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&autoplay=1&rel=0&origin=' + encodeURIComponent(origenActual);
+        box.innerHTML =
+            '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
+                '<iframe src="' + embedClip + '" style="width:100%; flex:1; border:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>' +
+                '<a href="' + linkYouTubeExacto + '" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; font-size:11px; text-align:center; padding:6px; text-decoration:none; font-weight:bold;">▶️ Abrir corte exacto (' + formatearSegundosAMin(ini) + ') en YouTube</a>' +
+            '</div>';
+    }
 
     var tagNum = etiqueta ? ('[' + etiqueta + '] ') : '';
     var tituloGenerado = '🔥 ' + tagNum + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
@@ -1715,8 +1728,12 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
     document.getElementById('clipResultadoTexto').value = tituloGenerado + '\n\n' + hashtags;
 
     ultimoClipGenerado = {
+        idYT: idYT,
+        ini: ini,
+        fin: fin,
         titulo: tituloGenerado,
         url: 'https://youtube.com' + idYT + '?start=' + ini,
+        urlPublica: (idYT === 'LOCAL') ? window.location.href : linkYouTubeExacto,
         categoria: 'Shorts'
     };
 }
@@ -1733,83 +1750,35 @@ function pintarBotonesSerieClips(idYT, segundosLista, duracionClip, mandato) {
 
 function generarClipConMandato() {
     var url = document.getElementById('clipUrlOrigen').value.trim();
-    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momentos más chistosos y épicos';
-    var idYT = (typeof extraerIdYT === 'function') ? extraerIdYT(url) : null;
+    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momentos épicos';
+    var idYT = (url.indexOf('LOCAL:') === 0) ? 'LOCAL' : ((typeof extraerIdYT === 'function') ? extraerIdYT(url) : null);
 
     if (!idYT) {
-        alert('Pega un enlace válido de YouTube para generar la serie de 15 clips.');
+        alert('Pega un enlace válido de YouTube o elige un video de tu PC/Celular.');
         return;
     }
 
     var boxSugeridos = document.getElementById('clipsSugeridosAuto');
-    var tiempoEnMandato = detectarTiempoEnTexto(mandato);
-    var tiempoEnUrl = detectarTiempoEnUrlYT(url);
     var iniManual = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
     var finManual = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
     var duracionElegida = (finManual > iniManual) ? (finManual - iniManual) : 30;
+    var baseInicio = (iniManual > 0) ? iniManual : 15;
 
-    var baseInicio = 15;
-    if (tiempoEnMandato !== null) baseInicio = tiempoEnMandato;
-    else if (tiempoEnUrl !== null) baseInicio = tiempoEnUrl;
-    else if (iniManual > 0) baseInicio = iniManual;
+    if (idYT === 'LOCAL') {
+        var serieLocal = construirSerie15Clips(null, baseInicio);
+        pintarBotonesSerieClips('LOCAL', serieLocal, duracionElegida, mandato);
+        aplicarClipSugerido('LOCAL', serieLocal[0], serieLocal[0] + duracionElegida, 'Parte 1/15', mandato);
+        return;
+    }
 
     if (boxSugeridos) {
-        boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740; padding:6px;">⏳ Generando serie de 15 clips automáticos...</span>';
+        boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740; padding:6px;">⏳ Creando 15 cortes...</span>';
     }
 
     fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
         .then(function(r) { return r.json(); })
         .then(function(data) {
             var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && data.items[0].mostReplayed.markers) || [];
-            var serie15 = construirSerie15Clips(markers, baseInicio);
-            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
-            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
-        })
-        .catch(function() {
-            var serie15 = construirSerie15Clips(null, baseInicio);
-            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
-            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
-        });
-}
-
-function copiarTextoClip() {
-    var caja = document.getElementById('clipResultadoTexto');
-    if (!caja || !caja.value.trim()) {
-        alert('Primero genera el clip con tu mandato.');
-        return;
-    }
-    caja.select();
-    document.execCommand('copy');
-    alert('¡Título y hashtags copiados al portapapeles!');
-}
-
-function publicarClipEnLuisGamer() {
-    if (!ultimoClipGenerado) {
-        alert('Primero presiona "Generar Clip y Textos Listos".');
-        return;
-    }
-    if (!db) {
-        alert('Base de datos no conectada.');
-        return;
-    }
-    var tituloFinal = document.getElementById('clipResultadoTexto').value.split('\n')[0].trim() || ultimoClipGenerado.titulo;
-    db.collection('videos').add({
-        titulo: tituloFinal,
-        canal: (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Luis Gamer',
-        url: ultimoClipGenerado.url,
-        categoria: 'Shorts',
-        vistas: 1,
-        likes: 0,
-        autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : '',
-        creado: Date.now()
-    }).then(function() {
-        alert('¡Clip publicado en la sección Shorts de Luis Gamer!');
-        cerrarEstudioClipsAdmin();
-    }).catch(function(err) {
-        alert('Error al publicar clip: ' + err.message);
-    });
-}
-
 
 // ---------- COMPARTIR CORTE DIRECTO Y REDES ACTIVAS ----------
 function compartirCorteDirectoRedes() {
