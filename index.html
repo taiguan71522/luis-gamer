@@ -230,6 +230,11 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
     <div style="flex:1; min-width:220px;">
       <h1 id="canalTituloBig" style="margin:0; font-size:26px;">Mi Canal</h1>
       <div id="canalStatsBig" style="color:#aaa; font-size:14px; margin:6px 0;">@usuario • 0 suscriptores • 0 videos</div>
+
+        <div id="barraRedesActivasCanal" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+
+
+
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
 
 <button onclick="abrirModalCanal()"
@@ -352,7 +357,8 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       <div style="background:#1a1a1a; padding:18px; border-radius:12px; border:1px solid #333;">
         <h3 style="margin-top:0; font-size:16px;">2. Vista Previa y Subida a tus Canales</h3>
 
- <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+         <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; max-height:115px; overflow-y:auto; padding:4px; background:#141414; border-radius:8px; margin-bottom:10px;"></div>
+
        
 
 
@@ -364,8 +370,11 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
         <textarea id="clipResultadoTexto" rows="4" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-          <button onclick="copiarTextoClip()" style="background:#333; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Título y Hashtags</button>
+          <button onclick="copiarTextoClip()" style="background:#333; color:#ffCf; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Título y Hashtags</button>
           <button onclick="publicarClipEnLuisGamer()" style="background:#1976d2; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🚀 Publicar en mis Shorts</button>
+
+<button onclick="compartirCorteDirectoRedes()" style="background:#2e7d32; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">📤 Compartir Corte Directo</button>
+
         </div>
 
         <div style="border-top:1px solid #333; padding-top:12px;">
@@ -1657,33 +1666,78 @@ function detectarTiempoEnUrlYT(url) {
     return m ? parseInt(m[1], 10) : null;
 }
 
+function construirSerie15Clips(markers, iniBase) {
+    var lista = [];
+    var inicio = iniBase || 15;
+
+    if (markers && markers.length > 0) {
+        var ordenados = markers.slice().sort(function(a, b) {
+            return (b.intensityScoreNormalized || 0) - (a.intensityScoreNormalized || 0);
+        });
+        for (var k = 0; k < ordenados.length && lista.length < 15; k++) {
+            var segPico = Math.max(0, Math.floor((ordenados[k].startMillis || 0) / 1000) - 3);
+            var muyCerca = lista.some(function(s) { return Math.abs(s - segPico) < 25; });
+            if (!muyCerca) lista.push(segPico);
+        }
+    }
+
+    var cursor = inicio;
+    while (lista.length < 15) {
+        var existe = lista.some(function(s) { return Math.abs(s - cursor) < 25; });
+        if (!existe) {
+            lista.push(cursor);
+        }
+        cursor += 35;
+    }
+
+    lista.sort(function(a, b) { return a - b; });
+    return lista;
+}
+
 function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
     document.getElementById('clipInicioSeg').value = formatearSegundosAMin(ini);
     document.getElementById('clipFinSeg').value = formatearSegundosAMin(fin);
     actualizarDuracionClipUI();
 
-    var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1';
-    document.getElementById('clipPreviewBox').innerHTML = '<iframe src="' + embedClip + '" style="width:100%; height:100%; border:none;" allowfullscreen allow="autoplay"></iframe>';
-
     var duracion = fin - ini;
-    var tituloGenerado = '🔥 ' + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
+    var embedClip = 'https://youtube-nocookie.com' + idYT + '?start=' + ini + '&autoplay=1&rel=0';
+    var linkDirectoYT = 'https://youtu.be' + idYT + '?t=' + ini;
+
+    document.getElementById('clipPreviewBox').innerHTML =
+        '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
+            '<iframe src="' + embedClip + '" style="width:100%; flex:1; border:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>' +
+            '<a href="' + linkDirectoYT + '" target="_blank" rel="noopener" style="background:#262626; color:#90caf9; font-size:11px; text-align:center; padding:5px; text-decoration:none;">↗️ Si el video bloquea reproducción aquí, ábrelo en el minuto ' + formatearSegundosAMin(ini) + ' en YouTube</a>' +
+        '</div>';
+
+    var tagNum = etiqueta ? ('[' + etiqueta + '] ') : '';
+    var tituloGenerado = '🔥 ' + tagNum + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
     var hashtags = '#LuisGamer #Gaming #Shorts #Clips #Viral #Directo #Gameplay';
     document.getElementById('clipResultadoTexto').value = tituloGenerado + '\n\n' + hashtags;
 
     ultimoClipGenerado = {
         titulo: tituloGenerado,
-        url: embedClip,
+        url: 'https://youtube.com' + idYT + '?start=' + ini,
         categoria: 'Shorts'
     };
 }
 
+function pintarBotonesSerieClips(idYT, segundosLista, duracionClip, mandato) {
+    var boxSugeridos = document.getElementById('clipsSugeridosAuto');
+    if (!boxSugeridos) return;
+    var mandatoSeguro = mandato.replace(/'/g, '').replace(/"/g, '');
+    boxSugeridos.innerHTML = segundosLista.map(function(seg, idx) {
+        var num = idx + 1;
+        return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + duracionClip) + ', \'Parte ' + num + '/15\', \'' + mandatoSeguro + '\')" style="background:#4a148c; color:#fff; font-size:11px; padding:5px 9px; border-radius:12px; border:1px solid #7b1fa2;">🎬 Clip #' + num + ' (' + formatearSegundosAMin(seg) + ')</button>';
+    }).join('');
+}
+
 function generarClipConMandato() {
     var url = document.getElementById('clipUrlOrigen').value.trim();
-    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momento épico en directo';
+    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momentos más chistosos y épicos';
     var idYT = (typeof extraerIdYT === 'function') ? extraerIdYT(url) : null;
 
     if (!idYT) {
-        alert('Pega un enlace válido de YouTube para generar los clips automáticamente.');
+        alert('Pega un enlace válido de YouTube para generar la serie de 15 clips.');
         return;
     }
 
@@ -1692,67 +1746,30 @@ function generarClipConMandato() {
     var tiempoEnUrl = detectarTiempoEnUrlYT(url);
     var iniManual = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
     var finManual = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
+    var duracionElegida = (finManual > iniManual) ? (finManual - iniManual) : 30;
 
-    if (tiempoEnMandato !== null || tiempoEnUrl !== null) {
-        var inicioExacto = (tiempoEnMandato !== null) ? tiempoEnMandato : tiempoEnUrl;
-        var dur = (finManual > iniManual) ? (finManual - iniManual) : 30;
-        if (boxSugeridos) boxSugeridos.innerHTML = '<span style="font-size:12px; color:#69f0ae;">✨ Clip detectado automáticamente en ' + formatearSegundosAMin(inicioExacto) + '</span>';
-        aplicarClipSugerido(idYT, inicioExacto, inicioExacto + dur, 'Clip detectado', mandato);
-        return;
+    var baseInicio = 15;
+    if (tiempoEnMandato !== null) baseInicio = tiempoEnMandato;
+    else if (tiempoEnUrl !== null) baseInicio = tiempoEnUrl;
+    else if (iniManual > 0) baseInicio = iniManual;
+
+    if (boxSugeridos) {
+        boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740; padding:6px;">⏳ Generando serie de 15 clips automáticos...</span>';
     }
 
-    if (iniManual === 0 && (finManual === 30 || finManual <= 0)) {
-        if (boxSugeridos) boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740;">⏳ Analizando los momentos más vistos del video...</span>';
-
-        fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && data.items[0].mostReplayed.markers) || [];
-                if (markers.length > 0) {
-                    var ordenados = markers.slice().sort(function(a, b) {
-                        return (b.intensityScoreNormalized || 0) - (a.intensityScoreNormalized || 0);
-                    });
-
-                    var seleccionados = [];
-                    for (var k = 0; k < ordenados.length && seleccionados.length < 3; k++) {
-                        var segPico = Math.max(0, Math.floor((ordenados[k].startMillis || 0) / 1000) - 4);
-                        var muyCerca = seleccionados.some(function(s) { return Math.abs(s - segPico) < 35; });
-                        if (!muyCerca) seleccionados.push(segPico);
-                    }
-
-                    if (boxSugeridos) {
-                        boxSugeridos.innerHTML = seleccionados.map(function(seg, idx) {
-                            return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Momento Viral #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#4a148c; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">🔥 Clip Viral #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
-                        }).join('');
-                    }
-                    aplicarClipSugerido(idYT, seleccionados[0], seleccionados[0] + 30, 'Momento Viral #1', mandato);
-                } else {
-                   var respaldos = new Array(15, 60, 120);
-
-                    if (boxSugeridos) {
-                        boxSugeridos.innerHTML = respaldos.map(function(seg, idx) {
-                            return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Clip #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#333; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">⚡ Opción #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
-                        }).join('');
-                    }
-                    aplicarClipSugerido(idYT, respaldos[0], respaldos[0] + 30, 'Opción #1', mandato);
-                }
-            })
-            .catch(function() {
-               var respaldos = new Array(15, 60, 120);
-
-                if (boxSugeridos) {
-                    boxSugeridos.innerHTML = respaldos.map(function(seg, idx) {
-                        return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + 30) + ', \'Clip #' + (idx + 1) + '\', \'' + mandato.replace(/'/g, '') + '\')" style="background:#333; color:#fff; font-size:11px; padding:5px 10px; border-radius:14px;">⚡ Opción #' + (idx + 1) + ' (' + formatearSegundosAMin(seg) + ')</button>';
-                    }).join('');
-                }
-                aplicarClipSugerido(idYT, respaldos[0], respaldos[0] + 30, 'Opción #1', mandato);
-            });
-        return;
-    }
-
-    var finFinal = (finManual > iniManual) ? finManual : (iniManual + 30);
-    if (boxSugeridos) boxSugeridos.innerHTML = '';
-    aplicarClipSugerido(idYT, iniManual, finFinal, 'Clip manual', mandato);
+    fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && data.items[0].mostReplayed.markers) || [];
+            var serie15 = construirSerie15Clips(markers, baseInicio);
+            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
+            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
+        })
+        .catch(function() {
+            var serie15 = construirSerie15Clips(null, baseInicio);
+            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
+            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
+        });
 }
 
 function copiarTextoClip() {
@@ -1793,6 +1810,106 @@ function publicarClipEnLuisGamer() {
     });
 }
 
+
+// ---------- COMPARTIR CORTE DIRECTO Y REDES ACTIVAS ----------
+function compartirCorteDirectoRedes() {
+    if (!ultimoClipGenerado) {
+        alert('Primero genera tu serie de clips con el botón morado.');
+        return;
+    }
+    var textoCompleto = document.getElementById('clipResultadoTexto').value.trim() || ultimoClipGenerado.titulo;
+    var urlCorte = ultimoClipGenerado.url.replace('/embed/', '/watch?v=').replace('?start=', '&t=');
+
+    if (navigator.share) {
+        navigator.share({
+            title: ultimoClipGenerado.titulo,
+            text: textoCompleto,
+            url: urlCorte
+        }).catch(function() {});
+    } else {
+        var fbShare = 'https://facebook.com' + encodeURIComponent(urlCorte) + '&quote=' + encodeURIComponent(textoCompleto);
+        window.open(fbShare, '_blank', 'noopener');
+    }
+}
+
+var redesActivasCreador = {
+    youtube: { activa: true, url: 'https://youtube.com', label: 'YouTube', color: '#d32f2f' },
+    facebook: { activa: false, url: 'https://facebook.com', label: 'Facebook', color: '#1565c0' },
+    instagram: { activa: false, url: 'https://instagram.com', label: 'Instagram', color: '#c2185b' },
+    tiktok: { activa: false, url: 'https://tiktok.com', label: 'TikTok', color: '#111111' }
+};
+
+function configurarMisRedesActivas() {
+    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
+        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+    if (!esAdmin) return;
+
+    var redElegida = prompt('¿Qué red quieres activar o editar?\nEscribe: youtube, facebook, instagram o tiktok');
+    if (!redElegida) return;
+    redElegida = redElegida.toLowerCase().trim();
+    if (!redesActivasCreador[redElegida]) {
+        alert('Opción no válida. Escribe: youtube, facebook, instagram o tiktok.');
+        return;
+    }
+
+    var nuevoEnlace = prompt('Pega el enlace oficial de tu página de ' + redesActivasCreador[redElegida].label + ' (o déjalo vacío para desactivarla):', redesActivasCreador[redElegida].url);
+    if (nuevoEnlace === null) return;
+
+    if (nuevoEnlace.trim() === '') {
+        redesActivasCreador[redElegida].activa = false;
+    } else {
+        redesActivasCreador[redElegida].url = nuevoEnlace.trim();
+        redesActivasCreador[redElegida].activa = true;
+    }
+
+    if (db) {
+        db.collection('config_canal').doc('redes_luis_gamer').set(redesActivasCreador, { merge: true });
+    }
+    pintarRedesActivasUI();
+}
+
+function pintarRedesActivasUI() {
+    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
+        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+
+    var botonesHtml = Object.keys(redesActivasCreador).map(function(key) {
+        var r = redesActivasCreador[key];
+        if (!r.activa) return '';
+        return '<a href="' + escaparHTML(r.url) + '" target="_blank" rel="noopener" style="background:' + r.color + '; color:#fff; border:1px solid #444; text-decoration:none; font-size:12px; font-weight:bold; padding:5px 11px; border-radius:16px; display:inline-flex; align-items:center; gap:5px;">' +
+            '<span style="color:#69f0ae;">●</span> ' + escaparHTML(r.label) + ' ACTIVA' +
+        '</a>';
+    }).join('');
+
+    if (esAdmin) {
+        botonesHtml += '<button type="button" onclick="configurarMisRedesActivas()" style="background:#2b2b2b; color:#fff; font-size:12px; padding:5px 11px; border-radius:16px; border:1px dashed #666;">⚙️ Activar / Editar Redes</button>';
+    }
+
+    var cajaPerfil = document.getElementById('barraRedesActivasCanal');
+    if (cajaPerfil) cajaPerfil.innerHTML = botonesHtml;
+
+    var headerEl = document.querySelector('header');
+    var cajaHeader = document.getElementById('barraRedesActivasHeader');
+    if (headerEl && !cajaHeader) {
+        cajaHeader = document.createElement('div');
+        cajaHeader.id = 'barraRedesActivasHeader';
+        cajaHeader.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
+        headerEl.appendChild(cajaHeader);
+    }
+    if (cajaHeader) cajaHeader.innerHTML = botonesHtml;
+}
+
+if (typeof db !== 'undefined' && db) {
+    db.collection('config_canal').doc('redes_luis_gamer').onSnapshot(function(doc) {
+        if (doc.exists) {
+            var data = doc.data();
+            Object.keys(redesActivasCreador).forEach(function(k) {
+                if (data[k]) redesActivasCreador[k] = data[k];
+            });
+        }
+        pintarRedesActivasUI();
+    });
+}
+setTimeout(pintarRedesActivasUI, 1200);
 
 
 </script>
