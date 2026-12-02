@@ -6,24 +6,26 @@
 <title>Luis Gamer - Estudio Pro de Clips IA</title>
 <style>
   body { background:#0f0f0f; color:#fff; font-family:Arial,sans-serif; margin:0; padding:20px; }
-  .top-bar { max-width:1100px; margin:0 auto 15px auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-  .contenedor { max-width:1100px; margin:auto; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-  @media(max-width:800px){ .contenedor { grid-template-columns:1fr; } }
+  .top-bar { max-width:1150px; margin:0 auto 15px auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .contenedor { max-width:1150px; margin:auto; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media(max-width:850px){ .contenedor { grid-template-columns:1fr; } }
   .panel { background:#1c1c1c; border:1px solid #333; border-radius:12px; padding:20px; }
   input, textarea, select { width:100%; box-sizing:border-box; background:#0d0d0d; color:#fff; border:1px solid #444; padding:10px; border-radius:8px; margin-top:5px; margin-bottom:12px; }
-  button { background:#2b2b2b; color:#fff; border:1px solid #555; padding:10px 15px; border-radius:8px; cursor:pointer; font-weight:bold; }
+  button { background:#2b2b2b; color:#fff; border:1px solid #555; padding:9px 13px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:13px; }
   button:hover { background:#3d3d3d; }
-  .btn-pro { background:#7b1fa2; border-color:#ab47bc; width:100%; font-size:15px; margin-top:8px; }
+  .btn-pro { background:#7b1fa2; border-color:#ab47bc; width:100%; font-size:15px; margin-top:8px; padding:12px; }
+  .btn-ia { background:#00695c; border-color:#26a69a; width:100%; margin-bottom:12px; padding:10px; }
   .fila { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   #visor { width:100%; height:360px; background:#000; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid #333; }
   #visor.vertical { max-width:260px; height:460px; margin:auto; }
   .item-clip { background:#141414; border:1px solid #333; padding:10px; border-radius:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .chip-viral { background:#263238; border:1px solid #4dd0e1; color:#80deea; padding:6px 10px; border-radius:16px; font-size:12px; }
 </style>
 </head>
 <body>
 
 <div class="top-bar">
-  <h2 style="margin:0;">✂️ Luis Gamer — Estudio Pro de Clips</h2>
+  <h2 style="margin:0;">✂️ Luis Gamer — Estudio Pro IA (Opus + Eklipse + StreamLadder)</h2>
   <button onclick="window.location.href='index.html'" style="background:#cc0000; border-color:#ff4444;">⬅️ Volver a Luis Gamer</button>
 </div>
 
@@ -31,6 +33,9 @@
   <div class="panel">
     <label>1. Pega enlace (YouTube, Twitch, Kick, TikTok o Directo):</label>
     <input type="text" id="urlVideo" placeholder="https://youtube.com...">
+
+    <button class="btn-ia" onclick="detectarMomentosVirales()">🧠 IA: DETECTAR MEJORES MOMENTOS DEL VIDEO (EKLIPSE)</button>
+    <div id="zonaVirales" class="fila"></div>
 
     <label>O carga un archivo de video desde tu PC / Celular:</label>
     <input type="file" id="archivoLocal" accept="video/*" onchange="cargarLocal(this)">
@@ -52,7 +57,10 @@
       <button onclick="vistaPreviaRapida()" style="background:#1565c0;">▶️ Vista Previa</button>
     </div>
 
-    <label>Mandato / Descripción viral:</label>
+    <label>Texto quemado encima del video (Subtítulo / Gancho):</label>
+    <input type="text" id="textoQuemado" placeholder="Ej: MIRA ESTA JUGADA EPICA 🔥">
+
+    <label>Mandato / Descripción para redes:</label>
     <input type="text" id="mandato" placeholder="Ej: Momentos de risa en el directo">
 
     <button class="btn-pro" onclick="procesarLoteMp4()">⚡ RENDERIZAR CLIPS MP4 REALES</button>
@@ -62,10 +70,11 @@
 
   <div class="panel">
     <div class="fila" style="justify-content:space-between; align-items:center;">
-      <b>Vista Previa del Corte</b>
+      <b>Formato de Salida:</b>
       <div>
-        <button onclick="cambiarFormato('16:9')">16:9 Horizontal</button>
-        <button onclick="cambiarFormato('9:16')">9:16 Shorts/TikTok</button>
+        <button onclick="cambiarFormato('16:9')">16:9 Normal</button>
+        <button onclick="cambiarFormato('9:16')">9:16 Vertical</button>
+        <button onclick="cambiarFormato('split')" style="border-color:#ab47bc;">📱 Split Cámara+Juego</button>
       </div>
     </div>
 
@@ -90,7 +99,6 @@ let formatoActual = '16:9';
 let urlLocal = '';
 let linkFinalClip = '';
 
-// Llenar selector del 1 al 20 automáticamente
 const selCant = document.getElementById('cantidadClips');
 for (let i = 1; i <= 20; i++) {
   const opt = document.createElement('option');
@@ -121,7 +129,7 @@ function sumarSeg(extra) {
 function cambiarFormato(fmt) {
   formatoActual = fmt;
   const visor = document.getElementById('visor');
-  if (fmt === '9:16') visor.classList.add('vertical');
+  if (fmt === '9:16' || fmt === 'split') visor.classList.add('vertical');
   else visor.classList.remove('vertical');
 }
 
@@ -142,6 +150,38 @@ function actualizarTituloAuto(duracion, numClip, totalClips) {
   const desc = document.getElementById('mandato').value.trim() || 'Momento viral del directo';
   const prefijo = totalClips > 1 ? `[Parte ${numClip}/${totalClips}] ` : '';
   document.getElementById('textoPost').value = `🔥 ${prefijo}${desc} (${duracion}s) | Luis Gamer\n\n#LuisGamer #Gaming #Shorts #Clips #Viral`;
+}
+
+async function detectarMomentosVirales() {
+  const url = document.getElementById('urlVideo').value.trim();
+  const zona = document.getElementById('zonaVirales');
+  if (!url) return alert('Pega primero el enlace de un video grabado de YouTube, Twitch o Kick.');
+  zona.innerHTML = '<span style="color:#80deea;font-size:13px;">🧠 Escaneando picos de audio y jugadas... espera unos segundos...</span>';
+
+  try {
+    const resp = await fetch('http://localhost:3000/api/detectar-virales', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error);
+
+    zona.innerHTML = '';
+    data.momentos.forEach((m, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'chip-viral';
+      btn.textContent = `🔥 Viral #${idx + 1} (${aMinSeg(m.inicio)} - ${aMinSeg(m.fin)})`;
+      btn.onclick = () => {
+        document.getElementById('tIni').value = aMinSeg(m.inicio);
+        document.getElementById('tFin').value = aMinSeg(m.fin);
+        vistaPreviaRapida();
+      };
+      zona.appendChild(btn);
+    });
+  } catch (e) {
+    zona.innerHTML = `<span style="color:#ff5252;font-size:13px;">❌ ${e.message}</span>`;
+  }
 }
 
 function vistaPreviaRapida() {
@@ -176,42 +216,3 @@ async function procesarLoteMp4() {
   const url = document.getElementById('urlVideo').value.trim();
   const inicioBase = aSegundos(document.getElementById('tIni').value);
   const finBase = Math.max(inicioBase + 5, aSegundos(document.getElementById('tFin').value));
-  const duracion = finBase - inicioBase;
-  const total = parseInt(document.getElementById('cantidadClips').value, 10) || 1;
-
-  const estado = document.getElementById('estadoRender');
-  const lista = document.getElementById('listaDescargas');
-
-  if (!url) return alert('Pega primero el enlace de YouTube, Twitch, Kick o TikTok.');
-  lista.innerHTML = '';
-
-  for (let i = 0; i < total; i++) {
-    const segIni = inicioBase + (i * duracion);
-    const segFin = segIni + duracion;
-    estado.innerHTML = `⏳ Procesando Clip ${i + 1} de ${total} (${aMinSeg(segIni)} - ${aMinSeg(segFin)})... no cierres esta pestaña...`;
-
-    try {
-      const resp = await fetch('http://localhost:3000/api/generar-clip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual })
-      });
-      const data = await resp.json();
-      if (!data.ok) throw new Error(data.error || 'Error desconocido');
-
-      // Mostrar el primero (o el más reciente) en el visor y rellenar título
-      verClipEnVisor(data.mp4Url, duracion, i + 1, total);
-
-      // Añadir a la lista de descargas individuales
-      const fila = document.createElement('div');
-      fila.className = 'item-clip';
-      fila.innerHTML = `
-        <span>🎬 <b>Clip #${i + 1}</b> (${aMinSeg(segIni)} - ${aMinSeg(segFin)})</span>
-        <div style="display:flex; gap:6px;">
-          <button onclick="verClipEnVisor('${data.mp4Url}', ${duracion}, ${i + 1}, ${total})" style="padding:5px 10px; font-size:12px;">👁️ Ver</button>
-          <a href="${data.mp4Url}" download="clip_${i + 1}_luis_gamer.mp4" style="background:#2e7d32; color:#fff; padding:6px 10px; border-radius:6px; text-decoration:none; font-size:12px; font-weight:bold;">⬇️ Descargar MP4</a>
-        </div>
-      `;
-      lista.appendChild(fila);
-    } catch (e) {
-      estado.innerHTML = `<span style="color:#ff5252;">❌ Error en Clip #${i + 1}: ${e.message}</span>`;
