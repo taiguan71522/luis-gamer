@@ -17,6 +17,7 @@
   .fila { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   #visor { width:100%; height:360px; background:#000; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid #333; }
   #visor.vertical { max-width:260px; height:460px; margin:auto; }
+  .item-clip { background:#141414; border:1px solid #333; padding:10px; border-radius:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -36,7 +37,11 @@
 
     <div class="fila">
       <div style="flex:1;"><label>Inicio (min:seg o seg):</label><input type="text" id="tIni" value="0:00"></div>
-      <div style="flex:1;"><label>Fin (min:seg o seg):</label><input type="text" id="tFin" value="0:30"></div>
+      <div style="flex:1;"><label>Fin (min:seg o seg):</label><input type="text" id="tFin" value="0:15"></div>
+      <div style="flex:1;">
+        <label>Cantidad de clips:</label>
+        <select id="cantidadClips"></select>
+      </div>
     </div>
 
     <div class="fila">
@@ -48,10 +53,11 @@
     </div>
 
     <label>Mandato / Descripción viral:</label>
-    <input type="text" id="mandato" placeholder="Ej: Jugada épica en el último segundo">
+    <input type="text" id="mandato" placeholder="Ej: Momentos de risa en el directo">
 
-    <button class="btn-pro" onclick="procesarMp4Real()">⚡ RENDERIZAR Y DESCARGAR CLIP MP4 REAL</button>
+    <button class="btn-pro" onclick="procesarLoteMp4()">⚡ RENDERIZAR CLIPS MP4 REALES</button>
     <div id="estadoRender" style="margin-top:10px; font-size:13px; color:#69f0ae;"></div>
+    <div id="listaDescargas" style="margin-top:10px; max-height:240px; overflow-y:auto;"></div>
   </div>
 
   <div class="panel">
@@ -65,7 +71,7 @@
 
     <div id="visor">Aquí aparecerá tu clip</div>
 
-    <label style="margin-top:12px; display:block;">Título y Hashtags:</label>
+    <label style="margin-top:12px; display:block;">Título y Hashtags (se rellena solo):</label>
     <textarea id="textoPost" rows="3"></textarea>
 
     <div class="fila">
@@ -83,6 +89,15 @@
 let formatoActual = '16:9';
 let urlLocal = '';
 let linkFinalClip = '';
+
+// Llenar selector del 1 al 20 automáticamente
+const selCant = document.getElementById('cantidadClips');
+for (let i = 1; i <= 20; i++) {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = i === 1 ? '1 Clip' : `${i} Clips seguidos`;
+  selCant.appendChild(opt);
+}
 
 function aSegundos(v) {
   v = String(v || '0').trim();
@@ -123,12 +138,17 @@ function cargarLocal(input) {
   }
 }
 
+function actualizarTituloAuto(duracion, numClip, totalClips) {
+  const desc = document.getElementById('mandato').value.trim() || 'Momento viral del directo';
+  const prefijo = totalClips > 1 ? `[Parte ${numClip}/${totalClips}] ` : '';
+  document.getElementById('textoPost').value = `🔥 ${prefijo}${desc} (${duracion}s) | Luis Gamer\n\n#LuisGamer #Gaming #Shorts #Clips #Viral`;
+}
+
 function vistaPreviaRapida() {
   const ini = aSegundos(document.getElementById('tIni').value);
   const fin = Math.max(ini + 1, aSegundos(document.getElementById('tFin').value));
   const rawUrl = document.getElementById('urlVideo').value.trim();
   const visor = document.getElementById('visor');
-  const desc = document.getElementById('mandato').value.trim() || 'Clip destacado';
 
   if (urlLocal) {
     visor.innerHTML = `<video src="${urlLocal}#t=${ini},${fin}" controls autoplay style="width:100%;height:100%;"></video>`;
@@ -136,62 +156,62 @@ function vistaPreviaRapida() {
   } else {
     const idYT = extraerIdYT(rawUrl);
     if (!idYT) {
-      visor.innerHTML = '<div style="padding:15px;text-align:center;color:#ffab40;">Usa el botón morado <b>RENDERIZAR Y DESCARGAR CLIP MP4 REAL</b> para procesar este enlace.</div>';
+      visor.innerHTML = '<div style="padding:15px;text-align:center;color:#ffab40;">Usa el botón morado <b>RENDERIZAR CLIPS MP4 REALES</b> para procesar este enlace.</div>';
       linkFinalClip = rawUrl;
     } else {
       visor.innerHTML = `<iframe src="https://youtube.com{idYT}?start=${ini}&end=${fin}&autoplay=1&rel=0" style="width:100%;height:100%;border:none;" allowfullscreen></iframe>`;
       linkFinalClip = `https://youtube.com${idYT}&t=${ini}s`;
     }
   }
-  document.getElementById('textoPost').value = `🔥 ${desc} (${fin - ini}s) | Luis Gamer\n\n#LuisGamer #Gaming #Shorts #Clips #Viral`;
+  actualizarTituloAuto(fin - ini, 1, 1);
 }
 
-async function procesarMp4Real() {
+function verClipEnVisor(mp4Url, duracion, numClip, totalClips) {
+  linkFinalClip = mp4Url;
+  document.getElementById('visor').innerHTML = `<video src="${mp4Url}" controls autoplay style="width:100%;height:100%;"></video>`;
+  actualizarTituloAuto(duracion, numClip, totalClips);
+}
+
+async function procesarLoteMp4() {
   const url = document.getElementById('urlVideo').value.trim();
-  const inicio = aSegundos(document.getElementById('tIni').value);
-  const fin = aSegundos(document.getElementById('tFin').value);
+  const inicioBase = aSegundos(document.getElementById('tIni').value);
+  const finBase = Math.max(inicioBase + 5, aSegundos(document.getElementById('tFin').value));
+  const duracion = finBase - inicioBase;
+  const total = parseInt(document.getElementById('cantidadClips').value, 10) || 1;
+
   const estado = document.getElementById('estadoRender');
+  const lista = document.getElementById('listaDescargas');
 
   if (!url) return alert('Pega primero el enlace de YouTube, Twitch, Kick o TikTok.');
-  estado.innerHTML = '⏳ Descargando y recortando clip en servidor... espera unos segundos...';
+  lista.innerHTML = '';
 
-  try {
-    const resp = await fetch('http://localhost:3000/api/generar-clip', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, inicio, fin, formato: formatoActual })
-    });
-    const data = await resp.json();
-    if (!data.ok) throw new Error(data.error || 'Error desconocido');
+  for (let i = 0; i < total; i++) {
+    const segIni = inicioBase + (i * duracion);
+    const segFin = segIni + duracion;
+    estado.innerHTML = `⏳ Procesando Clip ${i + 1} de ${total} (${aMinSeg(segIni)} - ${aMinSeg(segFin)})... no cierres esta pestaña...`;
 
-    linkFinalClip = data.mp4Url;
-    document.getElementById('visor').innerHTML = `<video src="${data.mp4Url}" controls autoplay style="width:100%;height:100%;"></video>`;
-    estado.innerHTML = `✅ ¡Listo! <a href="${data.mp4Url}" download="clip_luis_gamer.mp4" style="color:#3ea6ff;font-weight:bold;">⬇️ Haz clic aquí para descargar el MP4</a>`;
-  } catch (e) {
-    estado.innerHTML = `<span style="color:#ff5252;">❌ ${e.message} (Verifica que la ventana negra de node server.js esté abierta)</span>`;
-  }
-}
+    try {
+      const resp = await fetch('http://localhost:3000/api/generar-clip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual })
+      });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || 'Error desconocido');
 
-function compartir(red) {
-  const texto = document.getElementById('textoPost').value.trim();
-  const enlace = linkFinalClip || window.location.href;
-  const full = `${texto}\n\n${enlace}`;
+      // Mostrar el primero (o el más reciente) en el visor y rellenar título
+      verClipEnVisor(data.mp4Url, duracion, i + 1, total);
 
-  if (red === 'nativo' && navigator.share) {
-    navigator.share({ title: 'Clip Luis Gamer', text: texto, url: enlace }).catch(() => {});
-  } else if (red === 'whatsapp') {
-    window.open(`https://whatsapp.com{encodeURIComponent(full)}`, '_blank');
-  } else if (red === 'facebook') {
-    window.open(`https://facebook.com{encodeURIComponent(enlace)}`, '_blank');
-  } else if (red === 'x') {
-    window.open(`https://twitter.com{encodeURIComponent(texto)}&url=${encodeURIComponent(enlace)}`, '_blank');
-  } else if (red === 'telegram') {
-    window.open(`https://t.me{encodeURIComponent(enlace)}&text=${encodeURIComponent(texto)}`, '_blank');
-  } else {
-    navigator.clipboard.writeText(full);
-    alert('Texto y enlace copiados al portapapeles.');
-  }
-}
-</script>
-</body>
-</html>
+      // Añadir a la lista de descargas individuales
+      const fila = document.createElement('div');
+      fila.className = 'item-clip';
+      fila.innerHTML = `
+        <span>🎬 <b>Clip #${i + 1}</b> (${aMinSeg(segIni)} - ${aMinSeg(segFin)})</span>
+        <div style="display:flex; gap:6px;">
+          <button onclick="verClipEnVisor('${data.mp4Url}', ${duracion}, ${i + 1}, ${total})" style="padding:5px 10px; font-size:12px;">👁️ Ver</button>
+          <a href="${data.mp4Url}" download="clip_${i + 1}_luis_gamer.mp4" style="background:#2e7d32; color:#fff; padding:6px 10px; border-radius:6px; text-decoration:none; font-size:12px; font-weight:bold;">⬇️ Descargar MP4</a>
+        </div>
+      `;
+      lista.appendChild(fila);
+    } catch (e) {
+      estado.innerHTML = `<span style="color:#ff5252;">❌ Error en Clip #${i + 1}: ${e.message}</span>`;
