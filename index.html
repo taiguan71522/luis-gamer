@@ -1712,15 +1712,15 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
 
     if (videoLocalUrlEstudio && idYT === 'LOCAL') {
         box.innerHTML = '<video src="' + videoLocalUrlEstudio + '#t=' + ini + ',' + fin + '" controls autoplay playsinline style="width:100%; height:100%; background:#000;"></video>';
-    } else {
-        var origenActual = window.location.origin || 'https://github.io';
-        var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&autoplay=1&rel=0&origin=' + encodeURIComponent(origenActual);
+       } else {
+        var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1&rel=0';
         box.innerHTML =
             '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
-                '<iframe src="' + embedClip + '" style="width:100%; flex:1; border:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>' +
+                '<iframe src="' + embedClip + '" referrerpolicy="strict-origin-when-cross-origin" style="width:100%; flex:1; border:none;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>' +
                 '<a href="' + linkYouTubeExacto + '" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; font-size:11px; text-align:center; padding:6px; text-decoration:none; font-weight:bold;">▶️ Abrir corte exacto (' + formatearSegundosAMin(ini) + ') en YouTube</a>' +
             '</div>';
     }
+
 
     var tagNum = etiqueta ? ('[' + etiqueta + '] ') : '';
     var tituloGenerado = '🔥 ' + tagNum + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
