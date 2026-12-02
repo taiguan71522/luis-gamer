@@ -550,7 +550,7 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
   // Devuelve la URL para insertar el video en un iframe (o null)
   function extraerYT(url) {
     var id = extraerIdYT(url);
-    return id ? 'https://www.youtube.com/embed/' + id : null;
+    return id ?  id : null;
   }
 
   // ---------- Publicar videos ----------
@@ -576,7 +576,7 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
       canal: canal,
       cat: cat,
       ytId: ytId,
-      embed: 'https://www.youtube.com/embed/' + ytId,
+      embed:  ytId,
       vivo: !!esVivo,
       autor: usuario,    autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom(),
     autorEmail: (usuarioActualYT && usuarioActualYT.email) ? usuarioActualYT.email : '',
@@ -652,7 +652,7 @@ body.tema-claro .yt-item:hover { background: #f0f0f0; }
 
     caja.style.display = 'none';
     grid.innerHTML = lista.map(function (v) {
-      var embed = v.embed || (v.ytId ? 'https://www.youtube.com/embed/' + v.ytId : extraerYT(v.url || v.link || ''));
+      var embed = v.embed || (v.ytId ?  v.ytId : extraerYT(v.url || v.link || ''));
       var clave = escaparHTML(claveVideo(v));
       var canal = escaparHTML(v.canal || 'Luis Gamer');
       var sigue = subs.indexOf(v.canal) !== -1;
@@ -1466,7 +1466,7 @@ function guardarCanalEnVivoAuto() {
         var dominioActual = window.location.hostname || 'taiguan71522.github.io';
         embedUrl = 'https://twitch.tv' + encodeURIComponent(userInput) + '&parent=' + dominioActual + '&muted=true';
     } else if (plat === 'youtube') {
-        embedUrl = 'https://youtube.com' + encodeURIComponent(userInput);
+        embedUrl =  encodeURIComponent(userInput);
     }
 
     var nuevoVivo = {
@@ -1705,14 +1705,14 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
     ini = Math.max(0, Math.floor(Number(ini) || 0));
     fin = Math.max(ini + 1, Math.floor(Number(fin) || ini + 15));
     var duracion = fin - ini;
-    var linkYoutubeExacto = 'https://youtube.com' + idYT + '&t=' + ini + 's';
+    var linkYoutubeExacto =  idYT + '&t=' + ini + 's';
 
     var box = document.getElementById('clipPreviewBox');
 
     if (videoLocalUrlEstudio && idYT === 'LOCAL') {
         box.innerHTML = '<video src="' + videoLocalUrlEstudio + '#t=' + ini + ',' + fin + '" controls autoplay playsinline style="width:100%; height:100%; background:#000;"></video>';
     } else {
-        var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1&rel=0';
+        var embedClip =  idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1&rel=0';
 
         box.innerHTML =
             '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
@@ -1731,7 +1731,7 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
         ini: ini,
         fin: fin,
         titulo: tituloGenerado,
-        url: 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin,
+        url:  idYT + '?start=' + ini + '&end=' + fin,
         urlPublica: (idYT === 'LOCAL') ? window.location.href : linkYoutubeExacto,
         categoria: 'Shorts'
     };
