@@ -57,11 +57,16 @@
       <button onclick="vistaPreviaRapida()" style="background:#1565c0;">▶️ Vista Previa</button>
     </div>
 
-    <label>Texto quemado encima del video (Subtítulo / Gancho):</label>
+    <label>Texto gancho superior opcional:</label>
     <input type="text" id="textoQuemado" placeholder="Ej: MIRA ESTA JUGADA EPICA 🔥">
 
     <label>Mandato / Descripción para redes:</label>
     <input type="text" id="mandato" placeholder="Ej: Momentos de risa en el directo">
+
+    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#141414; padding:10px; border-radius:8px; border:1px solid #333; margin-bottom:10px;">
+      <input type="checkbox" id="checkWhisper" checked style="width:auto; margin:0;">
+      <span>🎙️ <b>Subtítulos Automáticos IA (Whisper)</b> — Escucha la voz y pone subtítulos solos</span>
+    </label>
 
     <button class="btn-pro" onclick="procesarLoteMp4()">⚡ RENDERIZAR CLIPS MP4 REALES</button>
     <div id="estadoRender" style="margin-top:10px; font-size:13px; color:#69f0ae;"></div>
@@ -208,11 +213,3 @@ function vistaPreviaRapida() {
 
 function verClipEnVisor(mp4Url, duracion, numClip, totalClips) {
   linkFinalClip = mp4Url;
-  document.getElementById('visor').innerHTML = `<video src="${mp4Url}" controls autoplay style="width:100%;height:100%;"></video>`;
-  actualizarTituloAuto(duracion, numClip, totalClips);
-}
-
-async function procesarLoteMp4() {
-  const url = document.getElementById('urlVideo').value.trim();
-  const inicioBase = aSegundos(document.getElementById('tIni').value);
-  const finBase = Math.max(inicioBase + 5, aSegundos(document.getElementById('tFin').value));
