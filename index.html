@@ -1548,38 +1548,44 @@ if (typeof db !== 'undefined' && db) {
 // ---------- ESTUDIO DE CLIPS (SOLO CREADOR Y SUSCRIPTORES DE LUIS GAMER) ----------
 var ultimoClipGenerado = null;
 
-function puedeUsarEstudioClips() {
-    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
-        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-    if (esAdmin) return { ok: true };
-
-    if (!usuarioActualYT) {
-        return { ok: false, motivo: 'login' };
-    }
-
-    var sigueALuisGamer = (Array.isArray(subs) && subs.indexOf('Luis Gamer') !== -1) ||
-        (localStorage.getItem('sub_canal_Luis Gamer') === '1');
-
-    if (!sigueALuisGamer) {
-        return { ok: false, motivo: 'sub' };
-    }
-
-    return { ok: true };
-}
-
 function abrirEstudioClipsAdmin() {
-    var permiso = puedeUsarEstudioClips();
-    if (!permiso.ok) {
-        if (permiso.motivo === 'login') {
-            alert('🔒 Función exclusiva para suscriptores: Inicia sesión con tu cuenta y suscríbete a Luis Gamer para desbloquear el Estudio de Clips.');
-            abrir('mCrearCanal');
-        } else {
-            alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" para desbloquear gratis el Estudio de Clips.');
-        }
+    var userFirebase = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    var sesionActiva = usuarioActualYT || userFirebase;
+
+    if (!sesionActiva) {
+        localStorage.removeItem('lg_es_admin');
+        localStorage.removeItem('sub_canal_Luis Gamer');
+        alert('🔒 Primero debes iniciar sesión o crear tu cuenta para usar el Estudio de Clips.');
+        abrir('mCrearCanal');
         return;
     }
-    document.getElementById('vistaEstudioClips').style.display = 'block';
+
+    var emailActual = (sesionActiva.email || '').toLowerCase();
+    var esCreador = (emailActual === 'taiguan71522@gmail.com' || emailActual === 'taiguan7@gmail.com');
+
+    if (esCreador) {
+        document.getElementById('vistaEstudioClips').style.display = 'block';
+        return;
+    }
+
+    var uidActual = sesionActiva.uid || uidActualCom();
+    if (db) {
+        db.collection('suscripciones').doc('Luis Gamer_' + uidActual).get()
+            .then(function(doc) {
+                if (doc.exists) {
+                    document.getElementById('vistaEstudioClips').style.display = 'block';
+                } else {
+                    alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" primero para desbloquear el Estudio de Clips.');
+                }
+            })
+            .catch(function() {
+                alert('No se pudo verificar tu suscripción. Asegúrate de seguir a Luis Gamer.');
+            });
+    } else {
+        alert('Conéctate a internet e inicia sesión para verificar tu suscripción.');
+    }
 }
+
 
 function cerrarEstudioClipsAdmin() {
     document.getElementById('vistaEstudioClips').style.display = 'none';
