@@ -1702,25 +1702,24 @@ function construirSerie15Clips(markers, iniBase) {
 }
 
 function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
-    document.getElementById('clipInicioSeg').value = formatearSegundosAMin(ini);
-    document.getElementById('clipFinSeg').value = formatearSegundosAMin(fin);
-    actualizarDuracionClipUI();
-
+    ini = Math.max(0, Math.floor(Number(ini) || 0));
+    fin = Math.max(ini + 1, Math.floor(Number(fin) || ini + 15));
     var duracion = fin - ini;
-    var linkYouTubeExacto = 'https://youtube.com' + idYT + '&t=' + ini + 's';
+    var linkYoutubeExacto = 'https://youtube.com' + idYT + '&t=' + ini + 's';
+
     var box = document.getElementById('clipPreviewBox');
 
     if (videoLocalUrlEstudio && idYT === 'LOCAL') {
         box.innerHTML = '<video src="' + videoLocalUrlEstudio + '#t=' + ini + ',' + fin + '" controls autoplay playsinline style="width:100%; height:100%; background:#000;"></video>';
-       } else {
+    } else {
         var embedClip = 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1&rel=0';
+
         box.innerHTML =
             '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
                 '<iframe src="' + embedClip + '" referrerpolicy="strict-origin-when-cross-origin" style="width:100%; flex:1; border:none;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>' +
-                '<a href="' + linkYouTubeExacto + '" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; font-size:11px; text-align:center; padding:6px; text-decoration:none; font-weight:bold;">▶️ Abrir corte exacto (' + formatearSegundosAMin(ini) + ') en YouTube</a>' +
+                '<a href="' + linkYoutubeExacto + '" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; font-size:11px; text-align:center; padding:6px; text-decoration:none; font-weight:bold;">▶️ Abrir corte exacto (' + formatearSegundosAMin(ini) + ') en YouTube</a>' +
             '</div>';
     }
-
 
     var tagNum = etiqueta ? ('[' + etiqueta + '] ') : '';
     var tituloGenerado = '🔥 ' + tagNum + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
@@ -1732,8 +1731,8 @@ function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
         ini: ini,
         fin: fin,
         titulo: tituloGenerado,
-        url: 'https://youtube.com' + idYT + '?start=' + ini,
-        urlPublica: (idYT === 'LOCAL') ? window.location.href : linkYouTubeExacto,
+        url: 'https://youtube.com' + idYT + '?start=' + ini + '&end=' + fin,
+        urlPublica: (idYT === 'LOCAL') ? window.location.href : linkYoutubeExacto,
         categoria: 'Shorts'
     };
 }
