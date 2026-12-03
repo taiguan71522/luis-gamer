@@ -40,7 +40,7 @@
 <div class="contenedor">
   <div class="panel">
     <label>1. Pega enlace (YouTube, Twitch, Kick, TikTok o Directo):</label>
-    <input type="text" id="urlVideo" placeholder="Pega aquí el enlace del video o directo">
+ <input type="text" id="urlVideo" oninput="vistaPreviaRapida()" onpaste="setTimeout(vistaPreviaRapida, 50)" placeholder="Pega aquí el enlace del video o directo">
 
     <label>O carga un archivo de video desde tu PC / Celular:</label>
     <input type="file" id="archivoLocal" accept="video/*" onchange="cargarLocal(this)">
