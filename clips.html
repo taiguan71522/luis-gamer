@@ -257,15 +257,17 @@ async function detectarMomentosVirales() {
     });
   } catch (e) {
     zona.innerHTML = '<span style="color:#ff5252;font-size:13px;">❌ ' + e.message + '</span>';
-  }
+   }
 }
 
+function vistaPreviaRapida() {
   const ini = aSegundos(document.getElementById('tIni').value);
   const fin = Math.max(ini + 1, aSegundos(document.getElementById('tFin').value));
   const rawUrl = document.getElementById('urlVideo').value.trim();
   const visor = document.getElementById('visor');
 
   if (urlLocal) {
+
     visor.innerHTML = '<video src="' + urlLocal + '#t=' + ini + ',' + fin + '" controls autoplay style="width:100%;height:100%;"></video>';
     linkFinalClip = window.location.href;
   } else {
