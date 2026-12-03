@@ -216,16 +216,30 @@ function actualizarTituloAuto(duracion, numClip, totalClips) {
 
 async function detectarMomentosVirales() {
   const url = document.getElementById('urlVideo').value.trim();
+  const archivoInput = document.getElementById('archivoLocal');
+  const archivo = archivoInput.files && archivoInput.files[0];
   const zona = document.getElementById('zonaVirales');
-  if (!url) return alert('Pega primero el enlace de un video grabado de YouTube, Twitch o Kick.');
+
+  if (!url && !archivo) return alert('Pega primero un enlace o selecciona un archivo de video desde tu PC/Celular.');
   zona.innerHTML = '<span style="color:#80deea;font-size:13px;">🧠 Escaneando picos de audio (si la nube dormía, espera ~45s la 1ª vez)...</span>';
 
   try {
-    const resp = await fetch(API_BASE + '/api/detectar-virales', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url })
-    });
+    let resp;
+    if (archivo) {
+      const formData = new FormData();
+      formData.append('video', archivo);
+      resp = await fetch(API_BASE + '/api/detectar-virales-archivo', {
+        method: 'POST',
+        body: formData
+      });
+    } else {
+      resp = await fetch(API_BASE + '/api/detectar-virales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+    }
+
     const data = await resp.json();
     if (!data.ok) throw new Error(data.error);
 
@@ -246,7 +260,6 @@ async function detectarMomentosVirales() {
   }
 }
 
-function vistaPreviaRapida() {
   const ini = aSegundos(document.getElementById('tIni').value);
   const fin = Math.max(ini + 1, aSegundos(document.getElementById('tFin').value));
   const rawUrl = document.getElementById('urlVideo').value.trim();
