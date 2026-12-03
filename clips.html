@@ -290,6 +290,8 @@ function verClipEnVisor(mp4Url, duracion, numClip, totalClips) {
 
 async function procesarLoteMp4() {
   const url = document.getElementById('urlVideo').value.trim();
+  const archivoInput = document.getElementById('archivoLocal');
+  const archivo = archivoInput.files && archivoInput.files[0];
   const inicioBase = aSegundos(document.getElementById('tIni').value);
   const finBase = Math.max(inicioBase + 5, aSegundos(document.getElementById('tFin').value));
   const duracion = finBase - inicioBase;
@@ -300,7 +302,7 @@ async function procesarLoteMp4() {
   const estado = document.getElementById('estadoRender');
   const lista = document.getElementById('listaDescargas');
 
-  if (!url) return alert('Pega primero el enlace de YouTube, Twitch, Kick o TikTok.');
+  if (!url && !archivo) return alert('Pega primero un enlace o selecciona un archivo de video desde tu PC/Celular.');
   lista.innerHTML = '';
 
   for (let i = 0; i < total; i++) {
@@ -309,11 +311,26 @@ async function procesarLoteMp4() {
     estado.innerHTML = '⏳ Procesando Clip ' + (i + 1) + ' de ' + total + ' (' + aMinSeg(segIni) + ' - ' + aMinSeg(segFin) + ')... no cierres esta pestaña...';
 
     try {
-      const resp = await fetch(API_BASE + '/api/generar-clip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual, textoSubtitulo, usarWhisper })
-      });
+      let resp;
+      if (archivo) {
+        const formData = new FormData();
+        formData.append('video', archivo);
+        formData.append('inicio', segIni);
+        formData.append('fin', segFin);
+        formData.append('formato', formatoActual);
+        formData.append('textoSubtitulo', textoSubtitulo);
+        resp = await fetch(API_BASE + '/api/generar-clip-archivo', {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        resp = await fetch(API_BASE + '/api/generar-clip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual, textoSubtitulo, usarWhisper })
+        });
+      }
+
       const data = await resp.json();
       if (!data.ok) throw new Error(data.error || 'Error desconocido');
 
@@ -335,6 +352,7 @@ async function procesarLoteMp4() {
 
   estado.innerHTML = '✅ ¡Terminado! Se generaron ' + total + ' clip(s) listos para ver, descargar y compartir.';
 }
+
 
 function compartir(red) {
   const texto = document.getElementById('textoPost').value.trim();
