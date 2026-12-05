@@ -337,7 +337,7 @@ async function procesarLoteMp4() {
       } else {
         resp = await fetch(API_BASE + '/api/generar-clip', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Pinggy-No-Screen': 'true' },
+                   headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual, textoSubtitulo, usarWhisper })
         });
       }
