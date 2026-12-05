@@ -329,14 +329,15 @@ async function procesarLoteMp4() {
         formData.append('fin', segFin);
         formData.append('formato', formatoActual);
         formData.append('textoSubtitulo', textoSubtitulo);
-        resp = await fetch(API_BASE + '/api/generar-clip-archivo', {
+               resp = await fetch(API_BASE + '/api/generar-clip-archivo', {
           method: 'POST',
+          headers: { 'X-Pinggy-No-Screen': 'true' },
           body: formData
         });
       } else {
         resp = await fetch(API_BASE + '/api/generar-clip', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Pinggy-No-Screen': 'true' },
           body: JSON.stringify({ url, inicio: segIni, fin: segFin, formato: formatoActual, textoSubtitulo, usarWhisper })
         });
       }
