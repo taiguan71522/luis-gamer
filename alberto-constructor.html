@@ -28,8 +28,9 @@
       <button onclick="downloadPy()" id="btn-dl-py" class="hidden px-2.5 py-1.5 rounded text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white">Descargar .PY</button>
     </div>
 
-    <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2">
       <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
+      <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
       <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
       <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
     </div>
@@ -253,13 +254,48 @@
       a.click();
     }
 
+     let loadedGhPath = "";
+
+    async function loadFromGitHub() {
+      const token = localStorage.getItem("lg_gh_token");
+      if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
+
+      try {
+        const listRes = await fetch(URL_GH_API, { headers: { Authorization: `token ${token}` } });
+        if (!listRes.ok) throw new Error("No se pudo leer el repositorio");
+        const items = await listRes.json();
+        const files = items.filter(i => i.type === "file").map(i => i.name);
+
+        const chosen = prompt("Archivos en tu repositorio:\n• " + files.join("\n• ") + "\n\nEscribe el nombre exacto del archivo a editar (o ruta, ej. proyectos/mi-app/index.html):", files[0] || "index.html");
+        if (!chosen) return;
+
+        const fileRes = await fetch(`${URL_GH_API}${chosen.trim()}`, { headers: { Authorization: `token ${token}` } });
+        if (!fileRes.ok) throw new Error("Archivo no encontrado: " + chosen);
+        const fileData = await fileRes.json();
+
+        const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ""))));
+        loadedGhPath = chosen.trim();
+        renderApp(decoded);
+        addMsg(`Archivo "${loadedGhPath}" cargado desde GitHub. Pídeme cualquier cambio en el chat y luego pulsa "Publicar" para guardarlo.`);
+      } catch (e) {
+        alert("Error al cargar: " + e.message);
+      }
+    }
+
     async function publishGitHub() {
       const token = localStorage.getItem("lg_gh_token");
       if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
-      const folder = prompt("Nombre de la carpeta del proyecto (sin espacios):", "mi-app");
-      if (!folder) return;
 
-      const path = `proyectos/${folder.toLowerCase().replace(/[^a-z0-9-]/g, "-")}/index.html`;
+      let path = "";
+      if (loadedGhPath && confirm(`¿Quieres guardar los cambios directamente encima de "${loadedGhPath}"?\n\n(Pulsa Aceptar para actualizarlo, o Cancelar para publicarlo como un proyecto nuevo)`)) {
+        path = loadedGhPath;
+      } else {
+        const folder = prompt("Nombre de la carpeta del proyecto nuevo (sin espacios):", "mi-app");
+        if (!folder) return;
+        path = `proyectos/${folder.toLowerCase().replace(/[^a-z0-9-]/g, "-")}/index.html`;
+        loadedGhPath = path;
+      }
+
       const apiUrl = `${URL_GH_API}${path}`;
       const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
 
@@ -271,13 +307,13 @@
         const res = await fetch(apiUrl, {
           method: "PUT",
           headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ message: `Publicar ${folder} desde LG Studio IA`, content: contentB64, ...(sha ? { sha } : {}) })
+          body: JSON.stringify({ message: `Actualizar ${path} desde LG Studio IA`, content: contentB64, ...(sha ? { sha } : {}) })
         });
-        if (!res.ok) throw new Error("No se pudo publicar en GitHub");
+        if (!res.ok) throw new Error("No se pudo guardar en GitHub");
         const liveUrl = `${URL_GH_PAGES}${path}`;
-        addMsg("Publicado con éxito en: " + liveUrl);
+        addMsg("¡Guardado con éxito en GitHub! Enlace: " + liveUrl);
       } catch (e) {
-        alert("Error al publicar: " + e.message);
+        alert("Error al guardar: " + e.message);
       }
     }
 
