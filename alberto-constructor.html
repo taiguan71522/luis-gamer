@@ -194,12 +194,7 @@
         btn.disabled = false;
         btn.textContent = "Generar / Modificar";
       }
-    }      } finally {
-        btn.disabled = false;
-        btn.textContent = "Generar / Modificar";
-      }
-    }
-
+  
     function autoFixError() {
       addMsg("Reparando error automáticamente: " + lastError, true);
       sendPrompt(`Corrige este error de JavaScript en el código actual: ${lastError}`);
