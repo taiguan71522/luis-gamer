@@ -249,7 +249,7 @@
       a.click();
     }
 
-     let loadedGhPath = "";
+ let loadedGhPath = "";
 
     async function loadFromGitHub() {
       const token = localStorage.getItem("lg_gh_token");
@@ -261,7 +261,7 @@
         const items = await listRes.json();
         const files = items.filter(i => i.type === "file").map(i => i.name);
 
-        const chosen = prompt("Archivos en tu repositorio:\n• " + files.join("\n• ") + "\n\nEscribe el nombre exacto del archivo a editar (o ruta, ej. proyectos/mi-app/index.html):", files[0] || "index.html");
+        const chosen = prompt("Archivos en tu repositorio:\n• " + files.join("\n• ") + "\n\nEscribe el nombre exacto del archivo a editar:", files[0] || "index.html");
         if (!chosen) return;
 
         const fileRes = await fetch(`${URL_GH_API}${chosen.trim()}`, { headers: { Authorization: `token ${token}` } });
@@ -334,5 +334,8 @@
 
     renderApp(currentCode);
   </script>
+</body>
+</html>
+
 </body>
 </html>
