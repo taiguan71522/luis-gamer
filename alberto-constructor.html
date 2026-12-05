@@ -17,11 +17,15 @@
       <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold text-white shadow">LG</div>
       <span class="font-bold text-base tracking-tight">LG Studio <span class="text-cyan-400">IA</span></span>
     </div>
-
     <div class="flex items-center gap-2">
+      <select id="project-mode" onchange="changeMode()" class="bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+        <option value="web">🌐 Web / App Móvil</option>
+        <option value="python">💻 Programa PC (.PY / .EXE)</option>
+      </select>
       <button onclick="setView('desktop')" id="btn-desktop" class="px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white">PC</button>
       <button onclick="setView('mobile')" id="btn-mobile" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Móvil</button>
       <button onclick="setView('code')" id="btn-code" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Código</button>
+      <button onclick="downloadPy()" id="btn-dl-py" class="hidden px-2.5 py-1.5 rounded text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white">Descargar .PY</button>
     </div>
 
     <div class="flex items-center gap-2">
@@ -137,7 +141,7 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    async function sendPrompt(customPrompt = null) {
+     async function sendPrompt(customPrompt = null) {
       const apiKey = localStorage.getItem("lg_gemini_key");
       if (!apiKey) { openSettings(); return; }
 
@@ -154,7 +158,10 @@
       btn.disabled = true;
       btn.textContent = "Construyendo...";
 
-      const systemInstruction = `Eres un desarrollador web experto. Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} y JavaScript funcional en un solo archivo). No incluyas bloques markdown (\`\`\`html) ni explicaciones fuera del código. Si ya existe código previo, modifícalo según lo pedido manteniendo todo funcional.`;
+      const mode = document.getElementById("project-mode").value;
+      const systemInstruction = mode === "python"
+        ? `Eres un ingeniero de software experto en Python para Windows. Devuelve ÚNICAMENTE el código Python (.py) completo, funcional y listo para compilar a .exe con PyInstaller, usando librerías estándar o tkinter para interfaz gráfica moderna. No incluyas bloques markdown (\`\`\`python) ni texto fuera del código. Incluye comentarios breves arriba con las librerías pip necesarias si usa alguna externa.`
+        : `Eres un desarrollador web experto. Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} y JavaScript funcional en un solo archivo). No incluyas bloques markdown (\`\`\`html) ni explicaciones fuera del código. Si ya existe código previo, modifícalo según lo pedido manteniendo todo funcional.`;
 
       const fullPrompt = `${systemInstruction}\n\nCÓDIGO ACTUAL:\n${currentCode}\n\nINSTRUCCIÓN DEL USUARIO:\n${prompt}`;
 
@@ -170,12 +177,23 @@
         if (data.error) throw new Error(data.error.message);
 
         let generated = data.candidates[0].content.parts[0].text;
-        generated = generated.replace(/^```html\s*/i, "").replace(/```\s*$/i, "").trim();
-        renderApp(generated);
-        addMsg("¡Listo! App actualizada en la vista previa.");
+        generated = generated.replace(/^```(html|python)?\s*/i, "").replace(/```\s*$/i, "").trim();
+        if (mode === "python") {
+          currentCode = generated;
+          editor.value = generated;
+          setView("code");
+          addMsg("¡Programa Python listo! Pulsa 'Descargar .PY' arriba. Para convertirlo a .EXE en Windows ejecuta en consola: pyinstaller --onefile --windowed programa.py");
+        } else {
+          renderApp(generated);
+          addMsg("¡Listo! App actualizada en la vista previa.");
+        }
       } catch (err) {
         addMsg("Error de API: " + err.message);
       } finally {
+        btn.disabled = false;
+        btn.textContent = "Generar / Modificar";
+      }
+    }      } finally {
         btn.disabled = false;
         btn.textContent = "Generar / Modificar";
       }
@@ -263,7 +281,27 @@
       }
     }
 
+    function changeMode() {
+      const isPy = document.getElementById("project-mode").value === "python";
+      document.getElementById("btn-dl-py").classList.toggle("hidden", !isPy);
+      if (isPy) {
+        setView("code");
+        addMsg("Modo Programa PC activado. Describe el programa que quieres crear (ej. escáner de archivos, organizador, bot, etc.).");
+      } else {
+        setView("desktop");
+        addMsg("Modo Web / App Móvil activado.");
+      }
+    }
+
+    function downloadPy() {
+      const blob = new Blob([currentCode], { type: "text/x-python" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "programa.py";
+      a.click();
+    }
+
     renderApp(currentCode);
   </script>
 </body>
-</html>
+</html>  
