@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LG Studio IA — Constructor Web & Apps</title>
+  <script>
+    document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.' + 'com"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="https://' + 'cdnjs.' + 'cloudflare.' + 'com/ajax/libs/jszip/3.10.1/jszip.min.js"></scr' + 'ipt>');
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+
+  <!-- Barra Superior -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold text-white shadow">LG</div>
+      <span class="font-bold text-base tracking-tight">LG Studio <span class="text-cyan-400">IA</span></span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="setView('desktop')" id="btn-desktop" class="px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white">PC</button>
+      <button onclick="setView('mobile')" id="btn-mobile" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Móvil</button>
+      <button onclick="setView('code')" id="btn-code" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Código</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
+      <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
+      <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
+    </div>
+  </header>
+
+  <!-- Área Principal -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+    
+    <!-- Panel Izquierdo: Chat IA -->
+    <section class="w-full md:w-96 bg-slate-900/90 border-r border-slate-800 flex flex-col h-1/2 md:h-full shrink-0">
+      <div id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-slate-200">
+          Hola Luis. Describe la web o app que quieres crear y la construiré en vivo. Primero asegúrate de guardar tu API Key en <b>Configurar API</b>.
+        </div>
+      </div>
+
+      <!-- Alerta Self-Healing -->
+      <div id="error-banner" class="hidden mx-3 mb-2 p-2.5 rounded-lg bg-red-950/90 border border-red-700 text-xs text-red-200 flex items-center justify-between gap-2">
+        <span id="error-text" class="truncate">Error detectado en la app</span>
+        <button onclick="autoFixError()" class="px-2 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-semibold shrink-0">Reparar IA</button>
+      </div>
+
+      <!-- Entrada de Prompt -->
+      <div class="p-3 border-t border-slate-800 bg-slate-900">
+        <textarea id="prompt-input" rows="2" placeholder="Ej: Crea una calculadora gamer con historial..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+        <button onclick="sendPrompt()" id="send-btn" class="mt-2 w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 font-semibold text-sm text-white shadow">Generar / Modificar</button>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Vista Previa & Editor -->
+    <section class="flex-1 bg-slate-950 flex items-center justify-center p-2 md:p-4 overflow-hidden relative">
+      <iframe id="preview-frame" class="w-full h-full bg-white rounded-xl shadow-2xl border border-slate-800 transition-all duration-300"></iframe>
+      <textarea id="code-editor" oninput="updateFromEditor()" class="hidden w-full h-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 rounded-xl border border-slate-800 focus:outline-none resize-none"></textarea>
+    </section>
+  </main>
+
+  <!-- Modal Configuración -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <h2 class="text-lg font-bold text-white">Configuración de LG Studio IA</h2>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Google Gemini API Key (Gratuita)</label>
+        <input id="gemini-key" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">GitHub Personal Access Token (Opcional para Publicar)</label>
+        <input id="gh-token" type="password" placeholder="ghp_..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300">Cancelar</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-lg text-xs bg-indigo-600 text-white font-semibold">Guardar</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const URL_TW = ["https://", "cdn.", "tailwindcss.", "com"].join("");
+    const URL_GEMINI = ["https://", "generativelanguage.", "googleapis.", "com/v1beta/models/gemini-2.5-flash:generateContent?key="].join("");
+    const URL_GH_API = ["https://", "api.", "github.", "com/repos/taiguan71522/luis-gamer/contents/"].join("");
+    const URL_GH_PAGES = ["https://", "taiguan71522.", "github.", "io/luis-gamer/"].join("");
+
+    let currentCode = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="${URL_TW}"><\/script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-6">
+  <div class="text-center space-y-3">
+    <h1 class="text-3xl font-bold text-cyan-400">Listo para construir</h1>
+    <p class="text-slate-400">Escribe lo que quieres crear en el chat de la izquierda.</p>
+  </div>
+</body>
+</html>`;
+
+    let lastError = "";
+    const iframe = document.getElementById("preview-frame");
+    const editor = document.getElementById("code-editor");
+    const chatBox = document.getElementById("chat-box");
+
+    function renderApp(code) {
+      currentCode = code;
+      editor.value = code;
+      document.getElementById("error-banner").classList.add("hidden");
+      const errorCatcher = `<script>
+        window.onerror = function(msg, url, line) {
+          window.parent.postMessage({ type: 'IFRAME_ERROR', message: msg + ' (Línea ' + line + ')' }, '*');
+        };
+      <\/script>`;
+      iframe.srcdoc = code.replace("<head>", "<head>" + errorCatcher);
+    }
+
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "IFRAME_ERROR") {
+        lastError = e.data.message;
+        document.getElementById("error-text").textContent = "Error: " + lastError;
+        document.getElementById("error-banner").classList.remove("hidden");
+      }
+    });
+
+    function addMsg(text, isUser = false) {
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "bg-indigo-600/30 border border-indigo-500/40 rounded-xl p-3 text-white ml-6"
+        : "bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-slate-200 mr-4";
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendPrompt(customPrompt = null) {
+      const apiKey = localStorage.getItem("lg_gemini_key");
+      if (!apiKey) { openSettings(); return; }
+
+      const input = document.getElementById("prompt-input");
+      const prompt = customPrompt || input.value.trim();
+      if (!prompt) return;
+
+      if (!customPrompt) {
+        addMsg(prompt, true);
+        input.value = "";
+      }
+
+      const btn = document.getElementById("send-btn");
+      btn.disabled = true;
+      btn.textContent = "Construyendo...";
+
+      const systemInstruction = `Eres un desarrollador web experto. Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} y JavaScript funcional en un solo archivo). No incluyas bloques markdown (\`\`\`html) ni explicaciones fuera del código. Si ya existe código previo, modifícalo según lo pedido manteniendo todo funcional.`;
+
+      const fullPrompt = `${systemInstruction}\n\nCÓDIGO ACTUAL:\n${currentCode}\n\nINSTRUCCIÓN DEL USUARIO:\n${prompt}`;
+
+      try {
+        const res = await fetch(`${URL_GEMINI}${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: fullPrompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        let generated = data.candidates[0].content.parts[0].text;
+        generated = generated.replace(/^```html\s*/i, "").replace(/```\s*$/i, "").trim();
+        renderApp(generated);
+        addMsg("¡Listo! App actualizada en la vista previa.");
+      } catch (err) {
+        addMsg("Error de API: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generar / Modificar";
+      }
+    }
+
+    function autoFixError() {
+      addMsg("Reparando error automáticamente: " + lastError, true);
+      sendPrompt(`Corrige este error de JavaScript en el código actual: ${lastError}`);
+    }
+
+    function setView(mode) {
+      iframe.classList.toggle("hidden", mode === "code");
+      editor.classList.toggle("hidden", mode !== "code");
+      iframe.style.maxWidth = mode === "mobile" ? "390px" : "100%";
+      ["desktop", "mobile", "code"].forEach(m => {
+        const b = document.getElementById("btn-" + m);
+        b.className = m === mode
+          ? "px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white"
+          : "px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+    }
+
+    function updateFromEditor() {
+      currentCode = editor.value;
+      iframe.srcdoc = currentCode;
+    }
+
+    function openSettings() {
+      document.getElementById("gemini-key").value = localStorage.getItem("lg_gemini_key") || "";
+      document.getElementById("gh-token").value = localStorage.getItem("lg_gh_token") || "";
+      document.getElementById("settings-modal").classList.remove("hidden");
+    }
+    function closeSettings() { document.getElementById("settings-modal").classList.add("hidden"); }
+    function saveSettings() {
+      localStorage.setItem("lg_gemini_key", document.getElementById("gemini-key").value.trim());
+      localStorage.setItem("lg_gh_token", document.getElementById("gh-token").value.trim());
+      closeSettings();
+      addMsg("Configuración guardada localmente.");
+    }
+
+    async function downloadZip() {
+      const zip = new JSZip();
+      zip.file("index.html", currentCode);
+      zip.file("manifest.json", JSON.stringify({
+        name: "LG Studio App",
+        short_name: "LG App",
+        start_url: "./index.html",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#06b6d4"
+      }, null, 2));
+      zip.file("sw.js", "self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));");
+      const blob = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lg-studio-pwa.zip";
+      a.click();
+    }
+
+    async function publishGitHub() {
+      const token = localStorage.getItem("lg_gh_token");
+      if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
+      const folder = prompt("Nombre de la carpeta del proyecto (sin espacios):", "mi-app");
+      if (!folder) return;
+
+      const path = `proyectos/${folder.toLowerCase().replace(/[^a-z0-9-]/g, "-")}/index.html`;
+      const apiUrl = `${URL_GH_API}${path}`;
+      const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
+
+      try {
+        let sha = null;
+        const check = await fetch(apiUrl, { headers: { Authorization: `token ${token}` } });
+        if (check.ok) { const existing = await check.json(); sha = existing.sha; }
+
+        const res = await fetch(apiUrl, {
+          method: "PUT",
+          headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: `Publicar ${folder} desde LG Studio IA`, content: contentB64, ...(sha ? { sha } : {}) })
+        });
+        if (!res.ok) throw new Error("No se pudo publicar en GitHub");
+        const liveUrl = `${URL_GH_PAGES}${path}`;
+        addMsg("Publicado con éxito en: " + liveUrl);
+      } catch (e) {
+        alert("Error al publicar: " + e.message);
+      }
+    }
+
+    renderApp(currentCode);
+  </script>
+</body>
+</html>
