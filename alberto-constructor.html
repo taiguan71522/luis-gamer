@@ -166,15 +166,21 @@
 
       const fullPrompt = `${systemInstruction}\n\nCÓDIGO ACTUAL:\n${currentCode}\n\nINSTRUCCIÓN DEL USUARIO:\n${prompt}`;
 
+      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
       try {
-        const res = await fetch(`${URL_GEMINI}${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: fullPrompt }] }]
-          })
-        });
-        const data = await res.json();
+        let data = null;
+        for (const m of models) {
+                 const endpoint = ["https://", "generativelanguage.", "googleapis.", "com/v1beta/models/", m, ":generateContent?key=", apiKey].join("");
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: fullPrompt }] }]
+            })
+          });
+          data = await res.json();
+          if (!data.error) break;
+        }
         if (data.error) throw new Error(data.error.message);
 
         let generated = data.candidates[0].content.parts[0].text;
