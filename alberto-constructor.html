@@ -91,9 +91,6 @@
     const URL_TW = ["https://", "cdn.", "tailwindcss.", "com"].join("");
     const URL_GEMINI = ["https://", "generativelanguage.", "googleapis.", "com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="].join("");
 
-    const URL_GH_API = ["https://", "api.", "github.", "com/repos/taiguan71522/luis-gamer/contents/"].join("");
-    const URL_GH_PAGES = ["https://", "taiguan71522.", "github.", "io/luis-gamer/"].join("");
-
     let currentCode = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -113,6 +110,9 @@
     const iframe = document.getElementById("preview-frame");
     const editor = document.getElementById("code-editor");
     const chatBox = document.getElementById("chat-box");
+
+    let loadedRepo = "";
+    let loadedGhPath = "";
 
     function renderApp(code) {
       currentCode = code;
@@ -275,31 +275,69 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       a.click();
     }
 
-    let loadedGhPath = "";
-
     async function loadFromGitHub() {
       const token = localStorage.getItem("lg_gh_token");
       if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
 
       try {
-        const listRes = await fetch(URL_GH_API, { headers: { Authorization: `token ${token}` } });
-        if (!listRes.ok) throw new Error("No se pudo leer el repositorio");
-        const items = await listRes.json();
-        const files = items.filter(i => i.type === "file").map(i => i.name);
+        addMsg("Consultando tus repositorios en GitHub...");
+        const userRes = await fetch("https://api.github.com/user", {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!userRes.ok) throw new Error("Token de GitHub inválido o expirado");
+        const userData = await userRes.json();
+        const username = userData.login;
 
-        const chosen = prompt("Archivos en tu repositorio:\n• " + files.join("\n• ") + "\n\nEscribe el nombre exacto del archivo a editar:", files[0] || "index.html");
-        if (!chosen) return;
+        const reposRes = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!reposRes.ok) throw new Error("No se pudo obtener la lista de repositorios");
+        const repos = await reposRes.json();
 
-        const fileRes = await fetch(`${URL_GH_API}${chosen.trim()}`, { headers: { Authorization: `token ${token}` } });
-        if (!fileRes.ok) throw new Error("Archivo no encontrado: " + chosen);
+        if (!repos.length) { alert("No se encontraron repositorios en tu cuenta."); return; }
+
+        const repoListStr = repos.map((r, i) => `${i + 1}. ${r.name} (${r.private ? 'Privado' : 'Público'})`).join("\n");
+        const chosenRepoIdx = prompt(`Tus repositorios en GitHub:\n\n${repoListStr}\n\nEscribe el número o el nombre exacto del repositorio que deseas abrir:`);
+        if (!chosenRepoIdx) return;
+
+        let selectedRepoObj = null;
+        const trimmedChoice = chosenRepoIdx.trim();
+        const asNum = parseInt(trimmedChoice, 10);
+        if (!isNaN(asNum) && asNum >= 1 && asNum <= repos.length) {
+          selectedRepoObj = repos[asNum - 1];
+        } else {
+          selectedRepoObj = repos.find(r => r.name.toLowerCase() === trimmedChoice.toLowerCase());
+        }
+
+        if (!selectedRepoObj) { alert("Repositorio no encontrado."); return; }
+        loadedRepo = selectedRepoObj.name;
+
+        const contentsRes = await fetch(`https://api.github.com/repos/${username}/${loadedRepo}/contents/`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!contentsRes.ok) throw new Error(`No se pudo leer el contenido del repositorio ${loadedRepo}`);
+        const items = await contentsRes.json();
+        const files = Array.isArray(items) ? items.filter(i => i.type === "file").map(i => i.name) : [items.name];
+
+        const chosenFile = prompt(`Archivos en el repositorio "${loadedRepo}":\n• ` + files.join("\n• ") + `\n\nEscribe el nombre exacto del archivo a cargar:`, files.includes("index.html") ? "index.html" : (files[0] || "index.html"));
+        if (!chosenFile) return;
+
+        const fileRes = await fetch(`https://api.github.com/repos/${username}/${loadedRepo}/contents/${chosenFile.trim()}`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!fileRes.ok) throw new Error("Archivo no encontrado: " + chosenFile);
         const fileData = await fileRes.json();
 
         const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ""))));
-        loadedGhPath = chosen.trim();
+        loadedGhPath = chosenFile.trim();
         renderApp(decoded);
-        addMsg(`Archivo "${loadedGhPath}" cargado desde GitHub. Pídeme cualquier cambio en el chat y luego pulsa "Publicar" para guardarlo.`);
+        addMsg(`¡Cargado "${loadedGhPath}" desde el repositorio "${loadedRepo}"!`);
       } catch (e) {
-        alert("Error al cargar: " + e.message);
+        alert("Error al cargar desde GitHub: " + e.message);
       }
     }
 
@@ -307,34 +345,95 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       const token = localStorage.getItem("lg_gh_token");
       if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
 
-      let path = "";
-      if (loadedGhPath && confirm(`¿Quieres guardar los cambios directamente encima de "${loadedGhPath}"?\n\n(Pulsa Aceptar para actualizarlo, o Cancelar para publicarlo como un proyecto nuevo)`)) {
-        path = loadedGhPath;
-      } else {
-        const folder = prompt("Nombre de la carpeta del proyecto nuevo (sin espacios):", "mi-app");
-        if (!folder) return;
-        path = `proyectos/${folder.toLowerCase().replace(/[^a-z0-9-]/g, "-")}/index.html`;
-        loadedGhPath = path;
-      }
-
-      const apiUrl = `${URL_GH_API}${path}`;
-      const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
-
       try {
+        const userRes = await fetch("https://api.github.com/user", {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!userRes.ok) throw new Error("Token de GitHub inválido o expirado");
+        const userData = await userRes.json();
+        const username = userData.login;
+
+        const reposRes = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (!reposRes.ok) throw new Error("No se pudo obtener la lista de repositorios");
+        const repos = await reposRes.json();
+
+        const repoListStr = repos.map((r, i) => `${i + 1}. ${r.name}`).join("\n");
+        const targetChoice = prompt(`¿En cuál de tus repositorios quieres publicar?\n\n${repoListStr}\n\nEscribe el número o el nombre exacto del repositorio (o deja en blanco para crear/usar el actual):`, loadedRepo || "");
+        
+        let targetRepo = loadedRepo;
+        if (targetChoice && targetChoice.trim() !== "") {
+          const trimmed = targetChoice.trim();
+          const asNum = parseInt(trimmed, 10);
+          if (!isNaN(asNum) && asNum >= 1 && asNum <= repos.length) {
+            targetRepo = repos[asNum - 1].name;
+          } else {
+            targetRepo = trimmed;
+          }
+        }
+
+        if (!targetRepo) {
+          const newRepoName = prompt("Escribe el nombre para un NUEVO repositorio:", "mi-nueva-app");
+          if (!newRepoName) return;
+          targetRepo = newRepoName.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+          
+          const createRes = await fetch("https://api.github.com/user/repos", {
+            method: "POST",
+            headers: { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" },
+            body: JSON.stringify({ name: targetRepo, description: "Creado con LG Studio IA", homepage: `https://${username}.github.io/${targetRepo}/`, auto_init: true })
+          });
+          if (!createRes.ok && createRes.status !== 422) throw new Error("No se pudo crear el nuevo repositorio");
+          await new Promise(r => setTimeout(r, 2000));
+        }
+
+        let path = "index.html";
+        if (loadedRepo === targetRepo && loadedGhPath) {
+          if (confirm(`¿Quieres actualizar directamente el archivo "${loadedGhPath}" en "${targetRepo}"?`)) {
+            path = loadedGhPath;
+          } else {
+            const customPath = prompt("Escribe la ruta del archivo (ej. index.html o carpeta/index.html):", "index.html");
+            if (customPath) path = customPath.trim();
+          }
+        } else {
+          const customPath = prompt(`Escribe la ruta del archivo en el repositorio "${targetRepo}":`, "index.html");
+          if (customPath) path = customPath.trim();
+        }
+
+        loadedRepo = targetRepo;
+        loadedGhPath = path;
+
+        const apiUrl = `https://api.github.com/repos/${username}/${targetRepo}/contents/${path}`;
+        const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
+
         let sha = null;
-        const check = await fetch(apiUrl, { headers: { Authorization: `token ${token}` } });
-        if (check.ok) { const existing = await check.json(); sha = existing.sha; }
+        const check = await fetch(apiUrl, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" },
+          cache: "no-store"
+        });
+        if (check.ok) {
+          const existing = await check.json();
+          sha = existing.sha;
+        }
 
         const res = await fetch(apiUrl, {
           method: "PUT",
-          headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ message: `Actualizar ${path} desde LG Studio IA`, content: contentB64, ...(sha ? { sha } : {}) })
+          headers: { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" },
+          body: JSON.stringify({
+            message: `Actualizar ${path} mediante LG Studio IA`,
+            content: contentB64,
+            ...(sha ? { sha } : {})
+          })
         });
-        if (!res.ok) throw new Error("No se pudo guardar en GitHub");
-        const liveUrl = `${URL_GH_PAGES}${path}`;
-        addMsg("¡Guardado con éxito en GitHub! Enlace: " + liveUrl);
+
+        if (!res.ok) throw new Error("No se pudo guardar el archivo en GitHub");
+
+        const liveUrl = `https://${username}.github.io/${targetRepo}/${path === 'index.html' ? '' : path}`;
+        addMsg(`¡Publicado con éxito en GitHub!\nRepositorio: ${targetRepo}\nEnlace: ${liveUrl}`);
       } catch (e) {
-        alert("Error al guardar: " + e.message);
+        alert("Error al publicar en GitHub: " + e.message);
       }
     }
 
