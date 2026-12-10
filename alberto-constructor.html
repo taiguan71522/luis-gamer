@@ -278,10 +278,12 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
 
     async function fetchGitHubRepos() {
       const token = localStorage.getItem("lg_gh_token");
-      const headers = { Accept: "application/vnd.github.v3+json", cache: "no-store" };
+    const headers = { Accept: "application/vnd.github.v3+json" };
+
       if (token) headers.Authorization = `token ${token}`;
 
-      // Consulta abierta a https://github.com vía API
+const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
+
       const userRes = await fetch("https://api.github.com/user", { headers });
       if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
       const userData = await userRes.json();
