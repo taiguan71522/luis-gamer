@@ -345,7 +345,7 @@ const userRes = await fetch("https://api.github.com/user", { headers, cache: "no
       body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Leyendo archivos...</p>`;
 
       try {
-        const headers = { Accept: "application/vnd.github.v3+json", cache: "no-store" };
+        const headers = { Accept: "application/vnd.github.v3+json"};
         if (token) headers.Authorization = `token ${token}`;
 
         const res = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/`, { headers });
