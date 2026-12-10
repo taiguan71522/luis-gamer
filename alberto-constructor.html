@@ -284,7 +284,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
 
 const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
 
-      const userRes = await fetch("https://api.github.com/user", { headers });
+     
       if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
       const userData = await userRes.json();
       const username = userData.login;
