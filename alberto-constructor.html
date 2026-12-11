@@ -33,6 +33,7 @@
       <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
       <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
       <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
+      <button onclick="undoVersion()" id="btn-undo" title="Deshacer última modificación" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">↩ Deshacer</button>
       <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
     </div>
   </header>
@@ -124,6 +125,7 @@
 </body>
 </html>`;
 
+    let codeHistory = [];
     let lastError = "";
     const iframe = document.getElementById("preview-frame");
     const editor = document.getElementById("code-editor");
@@ -132,7 +134,11 @@
     let loadedRepo = "";
     let loadedGhPath = "";
 
-    function renderApp(code) {
+    function renderApp(code, saveToHistory = true) {
+      if (saveToHistory && currentCode && currentCode !== code) {
+        codeHistory.push(currentCode);
+        if (codeHistory.length > 30) codeHistory.shift(); // Límite de 30 versiones
+      }
       currentCode = code;
       editor.value = code;
       document.getElementById("error-banner").classList.add("hidden");
@@ -142,6 +148,24 @@
         };
       <\/script>`;
       iframe.srcdoc = code.replace("<head>", "<head>" + errorCatcher);
+    }
+
+    function undoVersion() {
+      if (codeHistory.length === 0) {
+        addMsg("No hay versiones anteriores en el historial para deshacer.");
+        return;
+      }
+      const previousCode = codeHistory.pop();
+      currentCode = previousCode;
+      editor.value = previousCode;
+      document.getElementById("error-banner").classList.add("hidden");
+      const errorCatcher = `<script>
+        window.onerror = function(msg, url, line) {
+          window.parent.postMessage({ type: 'IFRAME_ERROR', message: msg + ' (Línea ' + line + ')' }, '*');
+        };
+      <\/script>`;
+      iframe.srcdoc = previousCode.replace("<head>", "<head>" + errorCatcher);
+      addMsg("↩ Se ha deshecho la última modificación y restaurado la versión anterior.");
     }
 
     window.addEventListener("message", (e) => {
@@ -221,6 +245,8 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
         let generated = data.candidates[0].content.parts[0].text;
         generated = generated.replace(/^```(html|python)?\s*/i, "").replace(/```\s*$/i, "").trim();
         if (mode === "python") {
+          codeHistory.push(currentCode);
+          if (codeHistory.length > 30) codeHistory.shift();
           currentCode = generated;
           editor.value = generated;
           setView("code");
@@ -255,6 +281,10 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
     }
 
     function updateFromEditor() {
+      if (currentCode && currentCode !== editor.value) {
+        codeHistory.push(currentCode);
+        if (codeHistory.length > 30) codeHistory.shift();
+      }
       currentCode = editor.value;
       iframe.srcdoc = currentCode;
     }
@@ -278,12 +308,11 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
 
     async function fetchGitHubRepos() {
       const token = localStorage.getItem("lg_gh_token");
-    const headers = { Accept: "application/vnd.github.v3+json" };
+      const headers = { Accept: "application/vnd.github.v3+json" };
 
       if (token) headers.Authorization = `token ${token}`;
 
-const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
-
+      const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
      
       if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
       const userData = await userRes.json();
@@ -542,7 +571,7 @@ const userRes = await fetch("https://api.github.com/user", { headers, cache: "no
       a.click();
     }
 
-    renderApp(currentCode);
+    renderApp(currentCode, false);
   </script>
 </body>
 </html>
