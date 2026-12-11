@@ -1,1959 +1,547 @@
 <!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LG Studio IA — Constructor Web & Apps</title>
+  <script>
+    document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.' + 'com"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="https://' + 'cdnjs.' + 'cloudflare.' + 'com/ajax/libs/jszip/3.10.1/jszip.min.js"></scr' + 'ipt>');
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+
+  <!-- Barra Superior -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold text-white shadow">LG</div>
+      <span class="font-bold text-base tracking-tight">LG Studio <span class="text-cyan-400">IA</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="project-mode" onchange="changeMode()" class="bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+        <option value="web">🌐 Web / App Móvil</option>
+        <option value="game3d">🎮 Motor Juego 3D + AdMob</option>
+        <option value="python">💻 Programa PC (.PY / .EXE)</option>
+      </select>
+      <button onclick="setView('desktop')" id="btn-desktop" class="px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white">PC</button>
+      <button onclick="setView('mobile')" id="btn-mobile" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Móvil</button>
+      <button onclick="setView('code')" id="btn-code" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Código</button>
+      <button onclick="downloadPy()" id="btn-dl-py" class="hidden px-2.5 py-1.5 rounded text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white">Descargar .PY</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
+      <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
+      <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
+      <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
+    </div>
+  </header>
+
+  <!-- Área Principal -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+    
+    <!-- Panel Izquierdo: Chat IA -->
+    <section class="w-full md:w-96 bg-slate-900/90 border-r border-slate-800 flex flex-col h-1/2 md:h-full shrink-0">
+      <div id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-slate-200">
+          Hola Luis. Describe la web, juego 3D o programa que quieres crear y lo construiré en vivo. Primero asegúrate de guardar tu API Key en <b>Configurar API</b>.
+        </div>
+      </div>
+
+      <!-- Alerta Self-Healing -->
+      <div id="error-banner" class="hidden mx-3 mb-2 p-2.5 rounded-lg bg-red-950/90 border border-red-700 text-xs text-red-200 flex items-center justify-between gap-2">
+        <span id="error-text" class="truncate">Error detectado en la app</span>
+        <button onclick="autoFixError()" class="px-2 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-semibold shrink-0">Reparar IA</button>
+      </div>
+
+      <!-- Entrada de Prompt -->
+      <div class="p-3 border-t border-slate-800 bg-slate-900">
+        <textarea id="prompt-input" rows="2" placeholder="Ej: Crea una calculadora gamer con historial..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+        <button onclick="sendPrompt()" id="send-btn" class="mt-2 w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 font-semibold text-sm text-white shadow">Generar / Modificar</button>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Vista Previa & Editor -->
+    <section class="flex-1 bg-slate-950 flex items-center justify-center p-2 md:p-4 overflow-hidden relative">
+      <iframe id="preview-frame" class="w-full h-full bg-white rounded-xl shadow-2xl border border-slate-800 transition-all duration-300"></iframe>
+      <textarea id="code-editor" oninput="updateFromEditor()" class="hidden w-full h-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 rounded-xl border border-slate-800 focus:outline-none resize-none"></textarea>
+    </section>
+  </main>
+
+  <!-- Modal Configuración -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <h2 class="text-lg font-bold text-white">Configuración de LG Studio IA</h2>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Google Gemini API Key (Gratuita)</label>
+        <input id="gemini-key" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">GitHub Personal Access Token (Opcional para Publicar)</label>
+        <input id="gh-token" type="password" placeholder="ghp_..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300">Cancelar</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-lg text-xs bg-indigo-600 text-white font-semibold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Interactivo GitHub (Carga / Publicación) -->
+  <div id="github-modal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 id="gh-modal-title" class="text-lg font-bold text-white">GitHub Studio</h2>
+        <button onclick="closeGitHubModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      
+      <div id="gh-modal-body" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <!-- Contenido dinámico (Repos o Archivos) -->
+      </div>
+
+      <div id="gh-modal-footer" class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="closeGitHubModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300 hover:bg-slate-700">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const URL_TW = ["https://", "cdn.", "tailwindcss.", "com"].join("");
+    const URL_GEMINI = ["https://", "generativelanguage.", "googleapis.", "com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="].join("");
+
+    let currentCode = `<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Luis Gamer</title>
-<style>
-  body { background-color: #141414; color: #ffffff; font-family: Arial, sans-serif; margin: 0; }
-  header { background-color: #202020; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; flex-wrap: wrap; gap: 10px; }
-  .logo { font-size: 22px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
-  .logo span { background: #ff0000; padding: 4px 10px; border-radius: 6px; font-size: 16px; }
-  input, select, textarea { background: #0d0d0d; color: #fff; border: 1px solid #555; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
-  button { background: #333; color: #fff; border: 1px solid #555; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; }
-  button:hover { background: #444; }
-  .btn-rojo { background: #cc0000; border-color: #ff4444; }
-  .btn-azul { background: #1e3a5f; color: #7cc0ff; border-color: #3b6ea5; }
-  .btn-principal { background: #3ea6ff; color: #000; border: none; }
-  .layout { display: flex; min-height: 90vh; }
-  aside { width: 230px; background: #1b1b1b; padding: 15px; border-right: 1px solid #333; }
-  .menu-btn { padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 5px; }
-  .menu-btn:hover, .activo { background: #333; }
-  main { flex: 1; padding: 20px; }
-  .chips { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-  .chip { background: #2a2a2a; padding: 6px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #444; }
-  .chip.activo { background: #fff; color: #000; font-weight: bold; }
-  .vacio { background: #1e1e1e; border: 2px dashed #555; border-radius: 12px; padding: 50px 20px; text-align: center; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-  .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; overflow: hidden; }
-  .card iframe { width: 100%; height: 180px; border: none; background: #000; }
-  .card-body { padding: 12px; }
-  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 99; }
-  .modal-box { background: #222; border: 1px solid #555; padding: 20px; border-radius: 10px; width: 90%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
-  .badge-online { font-size: 11px; color: #4caf50; margin-left: 8px; }
-
-/* Estilos del Menú Perfil estilo YouTube */
-.perfil-wrap { position: relative; display: inline-block; }
-.avatar-btn { width: 38px; height: 38px; border-radius: 50%; background: #ff0000; color: #fff; font-weight: bold; border: 2px solid #444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; overflow: hidden; padding: 0; }
-.avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
-.yt-menu { display: none; position: absolute; right: 0; top: 46px; width: 300px; background: #282828; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 9999; border: 1px solid #3e3e3e; overflow: hidden; text-align: left; font-size: 14px; }
-.yt-menu.activo { display: block; }
-.yt-head { display: flex; gap: 12px; padding: 16px; border-bottom: 1px solid #3e3e3e; align-items: center; }
-.yt-head-avatar { width: 44px; height: 44px; border-radius: 50%; background: #ff0000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; flex-shrink: 0; overflow: hidden; }
-.yt-head-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.yt-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; cursor: pointer; transition: background 0.15s; }
-.yt-item:hover { background: #3e3e3e; }
-.yt-item-izq { display: flex; align-items: center; gap: 12px; }
-.yt-sep { height: 1px; background: #3e3e3e; margin: 4px 0; }
-body.tema-claro { background-color: #f9f9f9 !important; color: #111111 !important; }
-body.tema-claro header { background-color: #ffffff !important; border-bottom-color: #ddd !important; }
-body.tema-claro .yt-menu { background: #ffffff; color: #111111; border-color: #ddd; }
-body.tema-claro .yt-item:hover { background: #f0f0f0; }
-
-/* =========================================
-   ADAPTACIÓN MÓVIL A MEDIDA PARA LUIS GAMER
-   ========================================= */
-@media (max-width: 768px) {
-  header {
-    padding: 10px 12px !important;
-    gap: 8px !important;
-  }
-
-  .logo {
-    font-size: 18px !important;
-  }
-
-  header input {
-    order: 3;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  header button {
-    padding: 6px 10px !important;
-    font-size: 12px !important;
-  }
-
-  .layout {
-    flex-direction: column !important;
-  }
-
-  aside {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 10px !important;
-    border-right: none !important;
-    border-bottom: 1px solid #333 !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 6px !important;
-  }
-
-  .menu-btn {
-    margin-bottom: 0 !important;
-    padding: 7px 12px !important;
-    font-size: 13px !important;
-    background: #252525;
-  }
-
-  main {
-    padding: 12px !important;
-  }
-
-  .chips {
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    padding-bottom: 6px !important;
-  }
-
-  .chip {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-  }
-
-  .grid, #gridVideosCanal {
-    grid-template-columns: 1fr !important;
-    gap: 15px !important;
-  }
-
-  .card iframe {
-    height: 200px !important;
-  }
-
-  #menuDesplegableYT {
-    width: 92vw !important;
-    right: 4vw !important;
-    max-height: 80vh !important;
-    overflow-y: auto !important;
-  }
-}
-
-
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="${URL_TW}"><\/script>
 </head>
-<body>
-
-<header>
-  <div class="logo"><span>▶</span> Luis Gamer <small id="estadoNube" class="badge-online">● Conectando...</small></div>
-  <input type="text" id="buscador" placeholder="Buscar videos..." onkeyup="mostrarVideos()" style="width: 280px;">
-  <div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <button class="btn-azul" onclick="abrir('mAnuncios')">📢 Anuncios</button>
-    <button class="btn-azul" onclick="window.location.href='alberto-constructor.html'">⚡ Constructor IA</button>
-    <button onclick="abrir('mSubir')">➕ Agregar Video</button>
-<button id="btnEstudioClipsAdmin" onclick="window.location.href='clips.html'" style="background:#7b1fa2; color:#fff; font-weight:bold;">✂️ Estudio Clips</button>
-
-
-    <div class="perfil-wrap">
-  <button id="btnPerfil" class="avatar-btn" onclick="toggleMenuYT(event)" title="Cuenta">👤</button>
-  <div id="menuYT" class="yt-menu">
-    <div class="yt-head">
-      <div class="yt-head-avatar" id="ytAvatarGrande">👤</div>
-      <div>
-        <div id="ytNombreCanal" style="font-weight:bold;">Invitado</div>
-        <div id="ytHandleCanal" style="color:#aaa; font-size:12px;">@invitado</div>
-        <a href="javascript:void(0)" onclick="verMiCanal()" style="color:#3ea6ff; font-size:13px; text-decoration:none; display:inline-block; margin-top:4px;">Ver tu canal</a>
-      </div>
-    </div>
-    <div class="yt-item" onclick="abrirModalCanal()"><div class="yt-item-izq"><span>➕</span> <span id="txtCrearEditarCanal">Crear tu canal / Iniciar sesión</span></div></div>
-    <div class="yt-item" onclick="cambiarCuentaYT()"><div class="yt-item-izq"><span>🔄</span> <span>Cambiar de cuenta</span></div><span>›</span></div>
-    <div class="yt-item" onclick="alert('Centro Familiar: Control parental activo.')"><div class="yt-item-izq"><span>👨‍👩‍👧</span> <span>Centro Familiar</span></div></div>
-    <div class="yt-item" id="btnCerrarSesionYT" style="display:none;" onclick="cerrarSesionYT()"><div class="yt-item-izq"><span>🚪</span> <span>Cerrar sesión</span></div></div>
-    <div class="yt-sep"></div>
-    <div class="yt-item" onclick="cerrarMenuYT(); abrir('mSubir');"><div class="yt-item-izq"><span>🎬</span> <span>Luis Gamer Studio (Subir)</span></div></div>
-    <div class="yt-item" onclick="cerrarMenuYT(); abrir('mPerfil');"><div class="yt-item-izq"><span>💲</span> <span>Suscripciones y perfil</span></div></div>
-    <div class="yt-sep"></div>
-    <div class="yt-item" onclick="alert('Tus datos están protegidos en Firebase.')"><div class="yt-item-izq"><span>🛡️</span> <span>Tus datos en Luis Gamer</span></div></div>
-    <div class="yt-item" onclick="cambiarTemaYT()"><div class="yt-item-izq"><span>🌙</span> <span id="txtTemaYT">Aspecto: Oscuro</span></div><span>›</span></div>
-    <div class="yt-item" onclick="cambiarIdiomaYT()"><div class="yt-item-izq"><span>🌐</span> <span id="txtIdiomaYT">Idioma: Español</span></div><span>›</span></div>
-    <div class="yt-item" onclick="cambiarRestringidoYT()"><div class="yt-item-izq"><span>🔒</span> <span id="txtRestringidoYT">Modo Restringido: desactivado</span></div><span>›</span></div>
-    <div class="yt-item" onclick="cambiarUbicacionYT()"><div class="yt-item-izq"><span>📍</span> <span id="txtUbicacionYT">Ubicación: Rep. Dominicana</span></div><span>›</span></div>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-6">
+  <div class="text-center space-y-3">
+    <h1 class="text-3xl font-bold text-cyan-400">Listo para construir</h1>
+    <p class="text-slate-400">Escribe lo que quieres crear en el chat de la izquierda.</p>
   </div>
-</div>
+</body>
+</html>`;
 
-<!-- Ventana para que cada integrante cree su canal o inicie sesión -->
-<div id="mCrearCanal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:10000; align-items:center; justify-content:center;">
-  <div style="background:#222; color:#fff; padding:22px; border-radius:12px; width:90%; max-width:380px; border:1px solid #444;">
-    <h3 style="margin-top:0;">Tu Canal en Luis Gamer</h3>
-<button type="button" onclick="entrarConGoogleYT()" style="width:100%; background:#ffffff; color:#000000; font-weight:bold; padding:10px; border-radius:8px; border:1px solid #ccc; margin-bottom:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-  <span style="color:#4285F4; font-size:18px; font-weight:bold;">G</span> Continuar con Google
-</button>
-<div style="text-align:center; color:#888; font-size:12px; margin-bottom:10px;">— o usa tu correo electrónico —</div>
+    let lastError = "";
+    const iframe = document.getElementById("preview-frame");
+    const editor = document.getElementById("code-editor");
+    const chatBox = document.getElementById("chat-box");
 
-    <input type="text" id="regNombreCanal" placeholder="Nombre de tu canal (ej. Carlos Gaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
-    <input type="text" id="regHandle" placeholder="@usuario (ej. @carlosgaming)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
-    <input type="text" id="regFoto" placeholder="URL de tu foto de perfil (opcional)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
-    <input type="email" id="regEmail" placeholder="Correo electrónico" style="width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
-    <input type="password" id="regPass" placeholder="Contraseña (mínimo 6 caracteres)" style="width:100%; padding:10px; margin-bottom:14px; border-radius:6px; border:1px solid #444; background:#141414; color:#fff; box-sizing:border-box;">
-    <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button onclick="document.getElementById('mCrearCanal').style.display='none'" style="background:#444;">Cancelar</button>
-      <button class="btn-azul" onclick="guardarOEntrarCanal()">Entrar / Crear Canal</button>
-    </div>
-  </div>
-</div>
+    let loadedRepo = "";
+    let loadedGhPath = "";
 
-  </div>
-</header>
-
-<div class="layout">
-  <aside>
-    <div class="menu-btn activo" onclick="volverAlInicioCompleto(this)">🏠 Inicio</div>
-    <div class="menu-btn" onclick="filtrarCat('Shorts', this)">🎬 Shorts</div>
-    <div class="menu-btn" onclick="abrir('mVivo')">🔴 En Vivo</div>
-    <hr style="border-color:#333; margin:15px 0;">
-    <div style="font-size:12px; color:#aaa; margin-bottom:10px;">CANALES SEGUIDOS</div>
-    <button id="btnSeguirPrincipal" onclick="toggleSub('Luis Gamer')" style="width:100%; margin-bottom:10px; font-size:13px;">➕ Seguir canal Luis Gamer</button>
-    <div id="boxSubs" style="font-size:13px; color:#888;">No sigues ningún canal aún</div>
-  </aside>
-
-  <main>
-    <div class="chips">
-      <div class="chip activo" onclick="filtrarCat('Todo', this)">Todo</div>
-      <div class="chip" onclick="filtrarCat('Videojuegos', this)">Videojuegos</div>
-      <div class="chip" onclick="filtrarCat('En directo', this)">En directo</div>
-      <div class="chip" onclick="filtrarCat('Shorts', this)">Shorts</div>
-      <div class="chip" onclick="filtrarCat('Música', this)">Música</div>
-    </div>
-
-    <div id="cajaVacia" class="vacio">
-      <h2 id="txtEstado">No hay videos todavía</h2>
-      <p style="color:#bbb; margin: 10px 0 20px;">Agrega tu primer video usando un enlace de YouTube sin gastar espacio.</p>
-      <button class="btn-principal" onclick="abrir('mSubir')">➕ Agregar Video Ahora</button>
-    </div>
-
-<!-- VISTA DE PERFIL / CANAL DEL USUARIO ESTILO YOUTUBE -->
-<div id="vistaCanalYT" style="display:none; padding:20px; max-width:1100px; margin:0 auto;">
-  <button onclick="cerrarVistaCanalYT()" style="margin-bottom:16px; background:#333;">← Volver al inicio</button>
-  
-  <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; padding-bottom:20px; border-bottom:1px solid #333;">
-    <div id="canalAvatarBig" style="width:96px; height:96px; border-radius:50%; background:#ff0000; color:#fff; font-size:38px; font-weight:bold; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">👤</div>
-    <div style="flex:1; min-width:220px;">
-      <h1 id="canalTituloBig" style="margin:0; font-size:26px;">Mi Canal</h1>
-      <div id="canalStatsBig" style="color:#aaa; font-size:14px; margin:6px 0;">@usuario • 0 suscriptores • 0 videos</div>
-
-        <div id="barraRedesActivasCanal" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
-
-
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-
-<button onclick="abrirModalCanal()"
-
-        style="background:#333; border-radius:20px; padding:8px 16px;">Personalizar canal</button>
-        <button onclick="abrir('mSubir')" class="btn-azul" style="border-radius:20px; padding:8px 16px;">+ Subir video</button>
-        <button onclick="cerrarSesionYT()" style="background:#2a2a2a; color:#ff6b6b; border-radius:20px; padding:8px 16px;">Cerrar sesión</button>
-
-        <button id="btnSeguirEsteCanal" onclick="seguirCanalVisto()" style="background:#fff; color:#000; font-weight:bold; border-radius:20px; padding:8px 16px;">Suscribirse</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Pestañas estilo YouTube -->
-  <div style="display:flex; gap:20px; border-bottom:1px solid #333; margin:16px 0; padding-bottom:8px;">
-    <a href="javascript:void(0)" onclick="cambiarTabCanal('todo')" id="tabCanalTodo" style="color:#fff; font-weight:bold; text-decoration:none; border-bottom:2px solid #fff; padding-bottom:6px;">Inicio</a>
-    <a href="javascript:void(0)" onclick="cambiarTabCanal('videos')" id="tabCanalVideos" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Videos</a>
-    <a href="javascript:void(0)" onclick="cambiarTabCanal('shorts')" id="tabCanalShorts" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Shorts</a>
-    <a href="javascript:void(0)" onclick="cambiarTabCanal('listas')" id="tabCanalListas" style="color:#aaa; text-decoration:none; padding-bottom:6px;">Listas / Favoritos</a>
-  </div>
-
-  <div id="gridVideosCanal" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px;"></div>
-</div>
-
- <div id="listaVideos" class="grid"></div>
-  </main>
-</div>
-
-<!-- MODAL SUBIR VIDEO -->
-<div id="mSubir" class="modal">
-  <div class="modal-box">
-    <h3>➕ Agregar Video</h3>
-    <input type="text" id="vTitulo" placeholder="Título del video">
-    <select id="vCat">
-      <option value="Videojuegos">Videojuegos</option>
-      <option value="Shorts">Shorts</option>
-      <option value="Música">Música</option>
-    </select>
-    <input type="text" id="vCanal" value="Luis Gamer" placeholder="Nombre del canal">
-    <input type="text" id="vLink" placeholder="Pega aquí el enlace de YouTube">
-    <button class="btn-principal" onclick="guardarVideo(false)">Publicar Video</button>
-    <button onclick="cerrar('mSubir')">Cancelar</button>
-  </div>
-</div>
-
-<!-- MODAL CANALES EN VIVO AUTOMÁTICOS -->
-<div id="mVivo" class="modal">
-  <div class="modal-box">
-    <h3 style="margin-top:0; color:#ff4d4d;">🔴 Conectar Canal en Vivo Automático</h3>
-    <p style="font-size:13px; color:#bbb; margin-top:0;">
-      Guarda tu canal una sola vez. Cada vez que prendas directo en Kick, Twitch o YouTube, aparecerá automáticamente en <b>Inicio</b> y <b>Directos</b>.
-    </p>
-
-    <label style="font-size:12px; color:#aaa;">Plataforma:</label>
-    <select id="vivoPlataforma" style="width:100%; padding:10px; margin:6px 0 12px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
-      <option value="kick">Kick (ej: elxokas)</option>
-      <option value="twitch">Twitch (ej: ibai)</option>
-      <option value="youtube">YouTube Live (ID de canal: UC...)</option>
-    </select>
-
-    <label style="font-size:12px; color:#aaa;">Nombre de usuario (Kick/Twitch) o ID del canal (YouTube):</label>
-    <input type="text" id="vivoUsuarioCanal" placeholder="Ej: luisgamer1522 o UCxxxxxxxxxxxx" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 12px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
-
-    <label style="font-size:12px; color:#aaa;">Título o descripción de tu directo:</label>
-    <input type="text" id="vivoTitulo" placeholder="Ej: Directo jugando con suscriptores" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 14px; background:#222; color:#fff; border:1px solid #444; border-radius:6px;">
-
-    <div style="display:flex; gap:10px; justify-content:flex-end;">
-      <button onclick="cerrar('mVivo')" style="background:#333; padding:8px 14px;">Cancelar</button>
-      <button onclick="guardarCanalEnVivoAuto()" style="background:#d32f2f; color:#fff; font-weight:bold; padding:8px 16px;">Guardar Canal en Vivo</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- VENTANA ESTUDIO DE CLIPS COMPLETA -->
-<div id="vistaEstudioClips" style="display:none; position:fixed; inset:0; background:#0f0f0f; z-index:9500; overflow-y:auto; padding:16px;">
-  <div style="max-width:1050px; margin:0 auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #333; padding-bottom:12px; margin-bottom:16px;">
-      <h2 style="margin:0; color:#e040fb; font-size:20px;">✂️ Estudio de Clips: Ver, Editar y Compartir</h2>
-      <button type="button" onclick="cerrarEstudioClipsAdmin()" style="background:#333; color:#fff; padding:8px 16px; border-radius:20px;">← Volver</button>
-    </div>
-
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:18px;">
-      <!-- PANEL 1: ORIGEN, EDICIÓN DE TIEMPOS Y MANDATO -->
-      <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #333;">
-        <h3 style="margin-top:0; font-size:15px; color:#fff;">1. Elige Video o Directo y Edita el Corte</h3>
-
-        <label style="font-size:12px; color:#aaa;">Opción A — Enlace de YouTube (Video o Directo):</label>
-        <input type="text" id="clipUrlOrigen" placeholder="https://youtube.com..." style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
-
-        <div style="margin-bottom:12px; background:#222; padding:8px 10px; border-radius:6px; border:1px dashed #666;">
-          <label style="font-size:12px; color:#b39ddb; display:block; margin-bottom:4px;">Opción B — Cargar video desde tu PC / Celular (100% visible y descargable):</label>
-          <input type="file" id="clipArchivoLocal" accept="video/*" onchange="cargarVideoLocalEnEstudio(this)" style="font-size:12px; color:#ccc; width:100%;">
-        </div>
-
-        <div style="display:flex; gap:10px; margin-bottom:8px;">
-          <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Inicio (ej: 1:20):</label>
-            <input type="text" id="clipInicioSeg" value="0:00" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:9px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
-          </div>
-          <div style="flex:1;">
-            <label style="font-size:12px; color:#aaa;">Fin (ej: 1:50):</label>
-            <input type="text" id="clipFinSeg" value="0:30" oninput="actualizarDuracionClipUI()" style="width:100%; box-sizing:border-box; padding:9px; margin-top:4px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;">
-          </div>
-        </div>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-          <div style="display:flex; gap:5px;">
-            <button type="button" onclick="aplicarDuracionRapidaClip(15)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+15s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(30)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+30s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(45)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+45s</button>
-            <button type="button" onclick="aplicarDuracionRapidaClip(60)" style="background:#2c2c2c; color:#fff; font-size:11px; padding:5px 8px; border-radius:6px;">+60s</button>
-          </div>
-          <span id="clipInfoDuracion" style="font-size:11px; color:#69f0ae; font-weight:bold;">⏱️ 30s</span>
-        </div>
-
-        <label style="font-size:12px; color:#aaa;">Mandato / Descripción del corte:</label>
-        <textarea id="clipMandatoTxt" rows="2" placeholder="Ej: Jugada épica en directo" style="width:100%; box-sizing:border-box; padding:9px; margin:6px 0 12px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
-
-        <button type="button" onclick="generarClipConMandato()" style="width:100%; background:#8e24aa; color:#fff; font-weight:bold; padding:12px; border-radius:8px; font-size:14px;">⚡ Generar Serie de 15 Cortes</button>
-      </div>
-
-      <!-- PANEL 2: VISTA PREVIA EN VIVO, EDICIÓN Y COMPARTIR -->
-      <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #333;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h3 style="margin:0; font-size:15px; color:#fff;">2. Vista Previa y Edición del Corte</h3>
-          <div style="display:flex; gap:5px;">
-            <button type="button" onclick="cambiarFormatoVistaClip('16:9')" style="background:#333; color:#fff; font-size:11px; padding:4px 8px; border-radius:6px;">16:9 Horizontal</button>
-            <button type="button" onclick="cambiarFormatoVistaClip('9:16')" style="background:#4a148c; color:#fff; font-size:11px; padding:4px 8px; border-radius:6px;">9:16 Shorts/TikTok</button>
-          </div>
-        </div>
-
-        <div id="clipsSugeridosAuto" style="display:flex; gap:6px; flex-wrap:wrap; max-height:95px; overflow-y:auto; padding:6px; background:#141414; border-radius:8px; margin-bottom:10px;"></div>
-
-        <div id="clipPreviewBox" style="background:#000; border-radius:8px; height:240px; display:flex; align-items:center; justify-content:center; color:#777; margin-bottom:10px; overflow:hidden; margin-left:auto; margin-right:auto; width:100%;">
-          Aquí se verá tu corte antes de compartirlo
-        </div>
-
-        <label style="font-size:12px; color:#aaa;">Edita el Título y Hashtags antes de compartir:</label>
-        <textarea id="clipResultadoTexto" rows="3" style="width:100%; box-sizing:border-box; padding:9px; margin:6px 0 10px; background:#252525; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button type="button" onclick="aplicarEdicionManualClip()" style="background:#f57c00; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🔄 Aplicar Edición al Corte</button>
-          <button type="button" onclick="copiarTextoClip()" style="background:#333; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px;">📋 Copiar Texto</button>
-          <button type="button" onclick="publicarClipEnLuisGamer()" style="background:#1976d2; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:bold;">🚀 Publicar en Shorts</button>
-        </div>
-
-        <div style="border-top:1px solid #333; padding-top:10px;">
-          <div style="font-size:12px; color:#aaa; margin-bottom:8px;">Compartir este corte en cualquier plataforma:</div>
-          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px;">
-            <button type="button" onclick="compartirEnPlataforma('nativo')" style="background:#2e7d32; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">📲 Compartir (App)</button>
-            <button type="button" onclick="compartirEnPlataforma('facebook')" style="background:#1565c0; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">📘 Facebook</button>
-            <button type="button" onclick="compartirEnPlataforma('whatsapp')" style="background:#00897b; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">💬 WhatsApp</button>
-            <button type="button" onclick="compartirEnPlataforma('x')" style="background:#222; border:1px solid #555; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">✖️ X / Twitter</button>
-            <button type="button" onclick="compartirEnPlataforma('telegram')" style="background:#0288d1; color:#fff; padding:8px; border-radius:6px; font-size:12px; font-weight:bold;">✈️ Telegram</button>
-            <a href="https://tiktok.com" target="_blank" rel="noopener" style="background:#000; border:1px solid #555; color:#fff; text-align:center; padding:8px; border-radius:6px; text-decoration:none; font-size:12px; font-weight:bold;">🎵 TikTok / IG</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<!-- MODAL COMENTARIOS -->
-<div id="mComentarios" class="modal">
-  <div class="modal-box">
-    <h3>💬 Comentarios</h3>
-    <div id="listaCom" style="max-height:180px; overflow-y:auto; background:#111; padding:10px; border-radius:6px; font-size:13px;"></div>
-    <input type="text" id="txtCom" placeholder="Escribe un comentario...">
-    <button class="btn-principal" onclick="enviarCom()">Comentar</button>
-    <button onclick="cerrar('mComentarios')">Cerrar</button>
-  </div>
-</div>
-
-<!-- MODAL ANUNCIOS -->
-<div id="mAnuncios" class="modal">
-  <div class="modal-box">
-    <h3>📢 Contacto para Anuncios</h3>
-    <input type="text" id="aEmpresa" placeholder="Tu nombre o empresa">
-    <input type="text" id="aContacto" placeholder="WhatsApp o Correo">
-    <textarea id="aDetalle" rows="3" placeholder="Detalles del anuncio..."></textarea>
-    <button class="btn-principal" onclick="enviarAnuncio()">Enviar Solicitud</button>
-    <button onclick="cerrar('mAnuncios')">Cerrar</button>
-  </div>
-</div>
-
-<!-- MODAL PERFIL -->
-<div id="mPerfil" class="modal">
-  <div class="modal-box">
-    <h3>👤 Tu Nombre</h3>
-    <input type="text" id="uNombre" value="Luis Gamer">
-    <button class="btn-principal" onclick="cambiarUsuario()">Guardar</button>
-    <button onclick="cerrar('mPerfil')">Cerrar</button>
-  </div>
-</div>
-
-<script>
-['firebase-app-compat.js', 'firebase-firestore-compat.js', 'firebase-auth-compat.js'].forEach(function(archivo) {
-  document.write('<scr' + 'ipt src="https://www.gstatic.com/firebasejs/10.12.2/' + archivo + '"></scr' + 'ipt>');
-});
-</script>
-<script>
-  // 1. Variables y funciones de interfaz (siempre activas)
-  var videos = leerLocal('lg_v');
-  var subs = leerLocal('lg_s');
-  var usuario = localStorage.getItem('lg_u') || 'Luis Gamer';
-  var catActual = 'Todo';
-  var vidActivo = null;
-  var db = null;
-
-  document.getElementById('uNombre').value = usuario;
-  document.getElementById('vCanal').value = usuario;
-  mostrarSubs();
-  mostrarVideos();
-
-  function leerLocal(clave) {
-    try {
-      var datos = JSON.parse(localStorage.getItem(clave) || '[]');
-      return Array.isArray(datos) ? datos : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function guardarLocal() {
-    localStorage.setItem('lg_v', JSON.stringify(videos));
-  }
-
-  function escaparHTML(texto) {
-    return String(texto == null ? '' : texto)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function claveVideo(v) {
-    return v.docId || v.id;
-  }
-
-  function buscarVideo(clave) {
-    for (var i = 0; i < videos.length; i++) {
-      if (claveVideo(videos[i]) === clave) return videos[i];
-    }
-    return null;
-  }
-
-  // ---------- Modales ----------
-  function abrir(id) {
-    var m = document.getElementById(id);
-    if (!m) return;
-    m.style.display = 'flex';
-    var primerCampo = m.querySelector('input, textarea');
-    if (primerCampo) setTimeout(function () { primerCampo.focus(); }, 50);
-  }
-
-  function cerrar(id) {
-    var m = document.getElementById(id);
-    if (m) m.style.display = 'none';
-    if (id === 'mComentarios') vidActivo = null;
-  }
-
-  // Cerrar al hacer clic fuera de la caja o con la tecla Escape
-  Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
-    m.addEventListener('click', function (e) {
-      if (e.target === m) cerrar(m.id);
-    });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
-        if (m.style.display === 'flex') cerrar(m.id);
-      });
-    }
-  });
-
-  // ---------- Perfil ----------
-  function cambiarUsuario() {
-    var n = document.getElementById('uNombre').value.trim();
-    if (!n) {
-      alert('Escribe un nombre.');
-      return;
-    }
-    usuario = n;
-    localStorage.setItem('lg_u', usuario);
-    document.getElementById('btnPerfil').innerText = '👤 ' + usuario;
-    document.getElementById('vCanal').value = usuario;
-     cerrar('mPerfil');
- }
-
-  // ---------- YouTube ----------
-  // Devuelve el ID de 11 caracteres de cualquier enlace de YouTube (o null)
-  function extraerIdYT(url) {
-    url = (url || '').trim();
-    if (/^[A-Za-z0-9_-]{11}$/.test(url)) return url; // ya es un ID
-    var patrones = [
-      /youtu\.be\/([A-Za-z0-9_-]{11})/,
-      /[?&]v=([A-Za-z0-9_-]{11})/,
-      /\/shorts\/([A-Za-z0-9_-]{11})/,
-      /\/live\/([A-Za-z0-9_-]{11})/,
-      /\/embed\/([A-Za-z0-9_-]{11})/,
-      /\/v\/([A-Za-z0-9_-]{11})/
-    ];
-    for (var i = 0; i < patrones.length; i++) {
-      var r = url.match(patrones[i]);
-      if (r) return r[1];
-    }
-    return null;
-  }
-
-  // Devuelve la URL para insertar el video en un iframe (o null)
-  function extraerYT(url) {
-    var id = extraerIdYT(url);
-    return id ?  id : null;
-  }
-
-  // ---------- Publicar videos ----------
-  function guardarVideo(esVivo) {
-    var pre = esVivo ? 'd' : 'v';
-    var titulo = document.getElementById(pre + 'Titulo').value.trim();
-    var canal = document.getElementById(pre + 'Canal').value.trim() || usuario;
-    var link = document.getElementById(pre + 'Link').value.trim();
-    var cat = esVivo ? 'En directo' : document.getElementById('vCat').value;
-
-    if (!titulo) {
-      alert('Escribe un título.');
-      return;
-    }
-    var ytId = extraerIdYT(link);
-    if (!ytId) {
-      alert('El enlace de YouTube no es válido. Ejemplos válidos:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX\nhttps://www.youtube.com/shorts/XXXXXXXXXXX\nhttps://www.youtube.com/live/XXXXXXXXXXX');
-      return;
+    function renderApp(code) {
+      currentCode = code;
+      editor.value = code;
+      document.getElementById("error-banner").classList.add("hidden");
+      const errorCatcher = `<script>
+        window.onerror = function(msg, url, line) {
+          window.parent.postMessage({ type: 'IFRAME_ERROR', message: msg + ' (Línea ' + line + ')' }, '*');
+        };
+      <\/script>`;
+      iframe.srcdoc = code.replace("<head>", "<head>" + errorCatcher);
     }
 
-    var nuevo = {
-      titulo: titulo,
-      canal: canal,
-      cat: cat,
-      ytId: ytId,
-      embed:  ytId,
-      vivo: !!esVivo,
-      autor: usuario,    autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom(),
-    autorEmail: (usuarioActualYT && usuarioActualYT.email) ? usuarioActualYT.email : '',
-
-      comentarios: [],
-      creado: Date.now()
-    };
-
-    // Limpiar y cerrar el formulario
-    document.getElementById(pre + 'Titulo').value = '';
-    document.getElementById(pre + 'Link').value = '';
-    cerrar(esVivo ? 'mVivo' : 'mSubir');
-
-    if (db) {
-      db.collection('videos').add(nuevo).catch(function () {
-        pasarAModoLocal();
-        guardarVideoLocal(nuevo);
-      });
-    } else {
-      guardarVideoLocal(nuevo);
-    }
-  }
-
-  function guardarVideoLocal(v) {
-    v.id = 'v' + Date.now() + Math.random().toString(36).slice(2, 7);
-    videos.unshift(v);
-    guardarLocal();
-    mostrarVideos();
-  }
-
-  function pasarAModoLocal() {
-    db = null;
-    videos = leerLocal('lg_v');
-    document.getElementById('estadoNube').innerText = '● Modo local';
-    document.getElementById('estadoNube').style.color = '#ffb74d';
-    mostrarVideos();
-  }
-
-  // ---------- Mostrar / filtrar ----------
-  function filtrarCat(cat, el) {
-    catActual = cat;
-    Array.prototype.forEach.call(document.querySelectorAll('.chip, .menu-btn'), function (b) {
-      var onclick = b.getAttribute('onclick') || '';
-      b.classList.toggle('activo', onclick.indexOf("'" + cat + "'") !== -1);
-    });
-    if (el) el.classList.add('activo');
-    mostrarVideos();
-  }
-
-  function mostrarVideos() {
-    var texto = (document.getElementById('buscador').value || '').toLowerCase().trim();
-    var lista = videos.filter(function (v) {
-      var okCat = catActual === 'Todo' ||
-        v.cat === catActual ||
-        (catActual === 'En directo' && v.vivo);
-      var okTxt = !texto ||
-        String(v.titulo || '').toLowerCase().indexOf(texto) !== -1 ||
-        String(v.canal || '').toLowerCase().indexOf(texto) !== -1;
-      return okCat && okTxt;
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "IFRAME_ERROR") {
+        lastError = e.data.message;
+        document.getElementById("error-text").textContent = "Error: " + lastError;
+        document.getElementById("error-banner").classList.remove("hidden");
+      }
     });
 
-    var caja = document.getElementById('cajaVacia');
-    var grid = document.getElementById('listaVideos');
-
-    if (lista.length === 0) {
-      caja.style.display = 'block';
-      document.getElementById('txtEstado').innerText = videos.length === 0
-        ? 'No hay videos todavía'
-        : 'No se encontraron videos';
-      grid.innerHTML = '';
-      return;
+    function addMsg(text, isUser = false) {
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "bg-indigo-600/30 border border-indigo-500/40 rounded-xl p-3 text-white ml-6"
+        : "bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-slate-200 mr-4";
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    caja.style.display = 'none';
-    grid.innerHTML = lista.map(function (v) {
-      var embed = v.embed || (v.ytId ?  v.ytId : extraerYT(v.url || v.link || ''));
-      var clave = escaparHTML(claveVideo(v));
-      var canal = escaparHTML(v.canal || 'Luis Gamer');
-      var sigue = subs.indexOf(v.canal) !== -1;
-      var nCom = (v.comentarios || []).length;
-      return '' +
-        '<div class="card">' +
-          (embed
-            ? '<iframe src="' + escaparHTML(embed) + '" title="' + escaparHTML(v.titulo) + '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'
-            : '<div style="height:180px;display:flex;align-items:center;justify-content:center;background:#000;color:#888;">Video no disponible</div>') +
-          '<div class="card-body">' +
-            '<div style="font-weight:bold; margin-bottom:6px;">' +
-              (v.vivo ? '<span style="background:#cc0000;padding:2px 6px;border-radius:4px;font-size:11px;margin-right:6px;">EN VIVO</span>' : '') +
-              escaparHTML(v.titulo) +
-            '</div>' +
-            '<div style="font-size:13px; color:#aaa; margin-bottom:10px;">' + canal + ' · ' + escaparHTML(v.cat || '') + '</div>' +          '<div style="font-size:12px; color:#999; margin-bottom:8px;">👁️ ' + (v.vistas || 1) + ' vistas</div>' +
-                                         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-          '<button data-accion="like" data-id="' + clave + '" style="' + (localStorage.getItem('liked_' + ((usuarioActualYT && usuarioActualYT.uid) || 'invitado') + '_' + String(v.docId || v.id)) === '1' ? 'background:#3ea6ff;color:#000;font-weight:bold;' : '') + '">👍 ' + (v.likes || 0) + '</button>' +
-          '<button data-accion="comentarios" data-id="' + clave + '">💬 ' + nCom + '</button>' +
-          '<button data-accion="compartir" data-id="' + clave + '">🔗 Compartir</button>' +
-                   (((localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com')) || (v.autorUid && v.autorUid === uidActualCom()) || (usuarioActualYT && v.canal && usuarioActualYT.nombre === v.canal)) ? '<button data-accion="eliminar" data-id="' + clave + '" style="background:#d32f2f;color:#fff;">🗑️ Eliminar</button>' : '') +
+    async function sendPrompt(customPrompt = null) {
+      const apiKey = localStorage.getItem("lg_gemini_key");
+      if (!apiKey) { openSettings(); return; }
 
-        '</div>' +
+      const input = document.getElementById("prompt-input");
+      const prompt = customPrompt || input.value.trim();
+      if (!prompt) return;
 
-      '</div>' +
-    '</div>';
-  }).join('');
-}
+      if (!customPrompt) {
+        addMsg(prompt, true);
+        input.value = "";
+      }
 
-// Botones dentro de las tarjetas (delegación de eventos)
-document.getElementById('listaVideos').addEventListener('click', function (e) {
-  var btn = e.target.closest('button[data-accion]');
-  if (!btn) return;
-  if (btn.dataset.accion === 'comentarios') abrirComentarios(btn.dataset.id);
-  if (btn.dataset.accion === 'like') darLike(btn.dataset.id);
-  if (btn.dataset.accion === 'compartir') compartirVideo(btn.dataset.id);
-  if (btn.dataset.accion === 'eliminar') eliminarVideoAdmin(btn.dataset.id);
-});
+      const btn = document.getElementById("send-btn");
+      btn.disabled = true;
+      btn.textContent = "Construyendo...";
 
-function eliminarVideoAdmin(id) {
-  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
-  if (!v) return;
+      const mode = document.getElementById("project-mode").value;
+      let systemInstruction = "";
 
-  var esCreador = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-  var esSuVideo = (v.autorUid && v.autorUid === uidActualCom()) || (usuarioActualYT && v.canal && usuarioActualYT.nombre === v.canal);
+      if (mode === "python") {
+        systemInstruction = `Eres un ingeniero de software experto en Python para Windows. Devuelve ÚNICAMENTE el código Python (.py) completo, funcional y listo para compilar a .exe con PyInstaller, usando librerías estándar o tkinter para interfaz gráfica moderna. No incluyas bloques markdown (\`\`\`python) ni texto fuera del código. Incluye comentarios breves arriba con las librerías pip necesarias si usa alguna externa.`;
+      } else if (mode === "game3d") {
+        systemInstruction = `Eres un arquitecto y desarrollador experto en videojuegos 3D con Three.js y Monetización Mobile con Capacitor AdMob. Devuelve ÚNICAMENTE el código HTML completo (con CDN de Three.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js, Tailwind CSS desde ${URL_TW} y JavaScript funcional en un solo archivo). No incluyas bloques markdown (\`\`\`html) ni explicaciones fuera del código.
+El juego debe ser totalmente jugable e incluir:
+1) Escena 3D iluminada con Three.js (luces ambiental y direccional, sombras, terreno, niebla).
+2) Jugador controlable en 1ª o 3ª persona.
+3) Enemigos con inteligencia/movimiento básico, detección de colisiones, sistema de vida, daño y puntuación HUD.
+4) Controles adaptativos completos: Teclado (WASD/Flechas + Espacio) para PC, y Joystick táctil virtual + botón de acción flotante para móvil.
+5) Puente Capacitor AdMob (objeto global window.AdMobBridge) con:
+   - Espacio/contenedor de Banner publicitario inferior en pantalla.
+   - Disparo de anuncio Intersticial (window.AdMobBridge.showInterstitial()) activado máximo 1 vez por sesión usando sessionStorage.
+Si ya existe código previo, modifícalo según lo pedido manteniendo todo funcional.`;
+      } else {
+        systemInstruction = `Eres un desarrollador web experto. Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} y JavaScript funcional en un solo archivo). No incluyas bloques markdown (\`\`\`html) ni explicaciones fuera del código. Si ya existe código previo, modifícalo según lo pedido manteniendo todo funcional.`;
+      }
 
-  if (!esCreador && !esSuVideo) {
-    alert('Solo el creador del sitio o el usuario que subió este video puede eliminarlo.');
-    return;
-  }
+      const fullPrompt = `${systemInstruction}\n\nCÓDIGO ACTUAL:\n${currentCode}\n\nINSTRUCCIÓN DEL USUARIO:\n${prompt}`;
 
-  if (!confirm('¿Estás seguro de eliminar permanentemente "' + v.titulo + '"?')) return;
-
-  if (db && v.docId) {
-    db.collection('videos').doc(v.docId).delete()
-      .then(function() {
-        alert('Video eliminado correctamente.');
-      })
-      .catch(function(err) {
-        alert('No se pudo eliminar: ' + err.message);
-      });
-  } else {
-    videos = videos.filter(function(x) { return String(x.docId || x.id) !== String(id); });
-    guardarLocal();
-    mostrarVideos();
-  }
-}
-
-function darLike(id) {
-  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
-  if (!v) return;
-
-  var userId = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : 'invitado';
-  var key = 'liked_' + userId + '_' + String(v.docId || v.id);
-  var yaDioLike = localStorage.getItem(key) === '1';
-
-  if (yaDioLike) {
-    localStorage.removeItem(key);
-    v.liked = false;
-    v.likes = Math.max(0, (v.likes || 1) - 1);
-    mostrarVideos();
-    if (db && v.docId) {
-      db.collection('videos').doc(v.docId).update({
-        likes: firebase.firestore.FieldValue.increment(-1)
-      });
-    }
-  } else {
-    localStorage.setItem(key, '1');
-    v.liked = true;
-    v.likes = (v.likes || 0) + 1;
-    mostrarVideos();
-    if (db && v.docId) {
-      db.collection('videos').doc(v.docId).update({
-        likes: firebase.firestore.FieldValue.increment(1)
-      });
-    }
-  }
-}
-
-function compartirVideo(id) {
-  var v = videos.find(function(x) { return String(x.docId || x.id) === String(id); });
-  if (!v) return;
-  v.vistas = (v.vistas || 1) + 1;
-  mostrarVideos();
-  if (db && v.docId)
-    db.collection('videos').doc(v.docId).update({ vistas: firebase.firestore.FieldValue.increment(1) });
-
-  if (navigator.share) {
-    navigator.share({
-      title: v.titulo,
-      text: 'Mira este video en Luis Gamer: ' + v.titulo,
-      url: window.location.href
-    }).catch(function(err) { console.log(err); });
-  } else {
-    if (navigator.clipboard)
-      navigator.clipboard.writeText(window.location.href);
-    alert('¡Enlace copiado! Comparte "' + v.titulo + '" con tus amigos.');
-  }
-}
-
-
-function toggleSub(canal) {
-  var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-  if (esAdmin && canal === 'Luis Gamer') {
-    alert('No puedes seguir tu propio canal como administrador.');
-    return;
-  }
-
-  var uidSeguidor = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : uidActualCom();
-  var nombreSeguidor = (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Seguidor';
-  var i = subs.indexOf(canal);
-
-  if (i === -1) {
-    subs.push(canal);
-    localStorage.setItem('lg_s', JSON.stringify(subs));
-    localStorage.setItem('sub_canal_' + canal, '1');
-    if (db) {
-      db.collection('suscripciones').doc(canal + '_' + uidSeguidor).set({
-        canal: canal,
-        uid: uidSeguidor,
-        usuario: nombreSeguidor,
-        fecha: Date.now()
-      }, { merge: true });
-    }
-  } else {
-    subs.splice(i, 1);
-    localStorage.setItem('lg_s', JSON.stringify(subs));
-    localStorage.removeItem('sub_canal_' + canal);
-    if (db) {
-      db.collection('suscripciones').doc(canal + '_' + uidSeguidor).delete().catch(function() {});
-    }
-  }
-
-  mostrarSubs();
-  mostrarVideos();
-  if (typeof renderizarVistaCanal === 'function' && document.getElementById('vistaCanalYT') && document.getElementById('vistaCanalYT').style.display === 'block') {
-    renderizarVistaCanal();
-  }
-}
-
-function mostrarSubs() {
-  var box = document.getElementById('listaSubs');
-  if (box) {
-    box.innerHTML = subs.length === 0
-      ? '<div style="color:#666;font-size:12px;">No sigues ningún canal aún</div>'
-      : subs.map(function(s) { return '<div style="font-size:13px;padding:4px 0;">✅ ' + escaparHTML(s) + '</div>'; }).join('');
-  }
-  var btnP = document.getElementById('btnSeguirPrincipal');
-  if (btnP) {
-    var sigue = subs.indexOf('Luis Gamer') !== -1;
-    btnP.innerText = sigue ? '✔ Siguiendo a Luis Gamer' : '+ Seguir canal Luis Gamer';
-  }
-}
-
-
-
-
-// ---------- Comentarios (Con Editar, Ocultar y Eliminar) ----------
-function abrirComentarios(clave) {
-  vidActivo = clave;
-  actualizarModalComentarios();
-  abrir('mComentarios');
-}
-
-function autorActualCom() {
-  return (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : usuario;
-}
-
-function uidActualCom() {
-  return (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : localStorage.getItem('lg_device_id') || (function() {
-    var id = 'dev_' + Date.now();
-    localStorage.setItem('lg_device_id', id);
-    return id;
-  })();
-}
-
-function actualizarModalComentarios() {
-  var v = buscarVideo(vidActivo);
-  var caja = document.getElementById('listaCom');
-  var coms = (v && v.comentarios) || [];
-  var visibles = coms.filter(function(c) { return !c.oculto; });
-
-  if (visibles.length === 0) {
-    caja.innerHTML = '<div style="color:#888;">Sé el primero en comentar.</div>';
-    return;
-  }
-
-  var miUid = uidActualCom();
-  var miNombre = autorActualCom();
-  var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-
-
-  caja.innerHTML = coms.map(function(c, idx) {
-    if (c.oculto && !esAdmin) return '';
-    var esMio = (c.uid && c.uid === miUid) || (c.autor === miNombre) || esAdmin;
-    var botones = '';
-    if (esMio) {
-      botones = ' <span style="margin-left:8px; font-size:12px;">' +
-        '<a href="javascript:void(0)" onclick="editarCom(' + idx + ')" style="color:#3ea6ff; text-decoration:none; margin-right:6px;">✏️ Editar</a>' +
-        '<a href="javascript:void(0)" onclick="ocultarCom(' + idx + ')" style="color:#ffb74d; text-decoration:none; margin-right:6px;">' + (c.oculto ? '👁️ Mostrar' : '🙈 Ocultar') + '</a>' +
-        '<a href="javascript:void(0)" onclick="eliminarCom(' + idx + ')" style="color:#ff5252; text-decoration:none;">🗑️ Quitar</a>' +
-      '</span>';
-    }
-    var estiloOculto = c.oculto ? 'opacity:0.5; border-left:2px solid #ffb74d; padding-left:6px;' : '';
-    return '<div style="margin-bottom:8px; ' + estiloOculto + '"><b>' + escaparHTML(c.autor) + ':</b> ' + escaparHTML(c.texto) + botones + '</div>';
-  }).join('');
-  caja.scrollTop = caja.scrollHeight;
-}
-
-function guardarListaComentarios(v) {
-  if (db && v.docId) {
-    db.collection('videos').doc(v.docId).update({
-      comentarios: v.comentarios
-    }).catch(function() {
-      alert('No se pudo actualizar el comentario en la nube.');
-    });
-  } else {
-    guardarLocal();
-    actualizarModalComentarios();
-    mostrarVideos();
-  }
-}
-
-function enviarCom() {
-  var input = document.getElementById('txtCom');
-  var texto = input.value.trim();
-  var v = buscarVideo(vidActivo);
-  if (!texto || !v) return;
-
-  var com = {
-    autor: autorActualCom(),
-    uid: uidActualCom(),
-    texto: texto,
-    fecha: Date.now(),
-    oculto: false
-  };
-  input.value = '';
-
-  if (db && v.docId) {
-    db.collection('videos').doc(v.docId).update({
-      comentarios: firebase.firestore.FieldValue.arrayUnion(com)
-    }).catch(function(err) {
-      alert('No se pudo publicar el comentario: ' + err.message);
-    });
-  } else {
-    v.comentarios = v.comentarios || [];
-    v.comentarios.push(com);
-    guardarLocal();
-    actualizarModalComentarios();
-    mostrarVideos();
-  }
-}
-
-function editarCom(idx) {
-  var v = buscarVideo(vidActivo);
-  if (!v || !v.comentarios || !v.comentarios[idx]) return;
-  var nuevoTexto = prompt('Edita tu comentario:', v.comentarios[idx].texto);
-  if (nuevoTexto === null) return;
-  nuevoTexto = nuevoTexto.trim();
-  if (!nuevoTexto) return;
-  v.comentarios[idx].texto = nuevoTexto + ' (editado)';
-  guardarListaComentarios(v);
-}
-
-function ocultarCom(idx) {
-  var v = buscarVideo(vidActivo);
-  if (!v || !v.comentarios || !v.comentarios[idx]) return;
-  v.comentarios[idx].oculto = !v.comentarios[idx].oculto;
-  guardarListaComentarios(v);
-}
-
-function eliminarCom(idx) {
-  var v = buscarVideo(vidActivo);
-  if (!v || !v.comentarios || !v.comentarios[idx]) return;
-  if (!confirm('¿Seguro que deseas eliminar este comentario?')) return;
-  v.comentarios.splice(idx, 1);
-  guardarListaComentarios(v);
-}
-
-document.getElementById('txtCom').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') enviarCom();
-});
-
-
-  // ---------- Anuncios ----------
-  function enviarAnuncio() {
-    var empresa = document.getElementById('aEmpresa').value.trim();
-    var contacto = document.getElementById('aContacto').value.trim();
-    var detalle = document.getElementById('aDetalle').value.trim();
-    if (!empresa || !contacto) {
-      alert('Escribe tu nombre o empresa y un WhatsApp o correo de contacto.');
-      return;
-    }
-    var solicitud = { empresa: empresa, contacto: contacto, detalle: detalle, creado: Date.now() };
-
-    function terminar() {
-      document.getElementById('aEmpresa').value = '';
-      document.getElementById('aContacto').value = '';
-      document.getElementById('aDetalle').value = '';
-      cerrar('mAnuncios');
-      alert('¡Gracias! Tu solicitud de anuncio fue enviada.');
-    }
-
-    function guardarAnuncioLocal() {
-      var anuncios = leerLocal('lg_a');
-      anuncios.push(solicitud);
-      localStorage.setItem('lg_a', JSON.stringify(anuncios));
-      terminar();
-    }
-
-    if (db) {
-      db.collection('anuncios').add(solicitud).then(terminar).catch(guardarAnuncioLocal);
-    } else {
-      guardarAnuncioLocal();
-    }
-  }
-
-  // 2. Conexión segura a Firebase (si falla, la página sigue funcionando en modo local)
-  try {
-    if (typeof firebase === 'undefined') throw new Error('Firebase no cargó');
-    var firebaseConfig = {
-      apiKey: "AIzaSyAATe-4paLbvRzvWTTMfgTvv66iprsK_Gk",
-      authDomain: "luis-gamer-1522.firebaseapp.com",
-      projectId: "luis-gamer-1522",
-      storageBucket: "luis-gamer-1522.firebasestorage.app",
-      messagingSenderId: "693908287786",
-      appId: "1:693908287786:web:95275f2285ef9db20aee53"
-    };
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.firestore();
-
-    db.collection("videos").orderBy("creado", "desc").onSnapshot(function (snapshot) {
-      document.getElementById('estadoNube').innerText = '● En línea';
-      document.getElementById('estadoNube').style.color = '#4caf50';
-      videos = [];
-      snapshot.forEach(function (doc) {
-        var data = doc.data();
-        data.docId = doc.id;
-        videos.push(data);
-      });
-      mostrarVideos();
-      if (vidActivo) actualizarModalComentarios();
-    }, function (error) {
-      pasarAModoLocal();
-    });
-  } catch (e) {
-    pasarAModoLocal();
-  }
-// ---------- Menú Estilo YouTube y Creación de Canales ----------
-var usuarioActualYT = JSON.parse(localStorage.getItem('lg_usuario_yt') || 'null');
-
-function toggleMenuYT(e) {
-    if (e) e.stopPropagation();
-    var m = document.getElementById('menuYT');
-    if (m) m.classList.toggle('activo');
-}
-function cerrarMenuYT() {
-    var m = document.getElementById('menuYT');
-    if (m) m.classList.remove('activo');
-}
-document.addEventListener('click', function(e) {
-    if (!e.target.closest('.perfil-wrap')) cerrarMenuYT();
-});
-
-function actualizarUIUsuarioYT() {
-    var btn = document.getElementById('btnPerfil');
-    var avG = document.getElementById('ytAvatarGrande');
-    var nom = document.getElementById('ytNombreCanal');
-    var han = document.getElementById('ytHandleCanal');
-    var btnSalir = document.getElementById('btnCerrarSesionYT');
-    var txtCrear = document.getElementById('txtCrearEditarCanal');
-
-    if (usuarioActualYT) {
-        var inicial = (usuarioActualYT.nombre || 'U').charAt(0).toUpperCase();
-        var contenidoAvatar = usuarioActualYT.foto ? '<img src="' + usuarioActualYT.foto + '">' : inicial;
-        if (btn) btn.innerHTML = contenidoAvatar;
-        if (avG) avG.innerHTML = contenidoAvatar;
-        if (nom) nom.innerText = usuarioActualYT.nombre;
-        if (han) han.innerText = usuarioActualYT.handle || '@usuario';
-        if (btnSalir) btnSalir.style.display = 'flex';
-        if (txtCrear) txtCrear.innerText = 'Editar datos de mi canal';
-    } else {
-        if (btn) btn.innerHTML = '👤';
-        if (avG) avG.innerHTML = '👤';
-        if (nom) nom.innerText = 'Invitado';
-        if (han) han.innerText = '@invitado';
-        if (btnSalir) btnSalir.style.display = 'none';
-        if (txtCrear) txtCrear.innerText = 'Crear tu canal / Iniciar sesión';
-    }
-}
-
-function abrirModalCanal() {
-    cerrarMenuYT();
-    if (usuarioActualYT) {
-        document.getElementById('regNombreCanal').value = usuarioActualYT.nombre || '';
-        document.getElementById('regHandle').value = usuarioActualYT.handle || '';
-        document.getElementById('regFoto').value = usuarioActualYT.foto || '';
-        document.getElementById('regEmail').value = usuarioActualYT.email || '';
-    }
-    document.getElementById('mCrearCanal').style.display = 'flex';
-}
-
-function guardarOEntrarCanal() {
-    var nombre = document.getElementById('regNombreCanal').value.trim();
-    var handle = document.getElementById('regHandle').value.trim();
-    var foto = document.getElementById('regFoto').value.trim();
-    var email = document.getElementById('regEmail').value.trim();
-    var pass = document.getElementById('regPass').value.trim();
-
-    if (!email || pass.length < 6) {
-        alert('Escribe un correo válido y una contraseña de al menos 6 caracteres.');
-        return;
-    }
-    if (!nombre) nombre = email.split('@')[0];
-    if (!handle) handle = '@' + nombre.toLowerCase().replace(/\s+/g, '');
-    if (handle.charAt(0) !== '@') handle = '@' + handle;
-
-    if (typeof firebase !== 'undefined' && firebase.auth) {
-        firebase.auth().signInWithEmailAndPassword(email, pass)
-            .then(function(cred) {
-                return db.collection('canales').doc(cred.user.uid).get().then(function(doc) {
-                    var datos = doc.exists ? doc.data() : { uid: cred.user.uid, nombre: nombre, handle: handle, foto: foto, email: email };
-                    if (document.getElementById('regNombreCanal').value.trim()) datos.nombre = nombre;
-                    if (document.getElementById('regHandle').value.trim()) datos.handle = handle;
-                    if (foto) datos.foto = foto;
-                    db.collection('canales').doc(cred.user.uid).set(datos, { merge: true });
-                    usuarioActualYT = datos;
-                    localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
-                    actualizarUIUsuarioYT();
-                    document.getElementById('mCrearCanal').style.display = 'none';
-                    alert('¡Bienvenido, ' + datos.nombre + '!');
-                });
+      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+      try {
+        let data = null;
+        for (const m of models) {
+          const endpoint = ["https://", "generativelanguage.", "googleapis.", "com/v1beta/models/", m, ":generateContent?key=", apiKey].join("");
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: fullPrompt }] }]
             })
-            .catch(function() {
-                firebase.auth().createUserWithEmailAndPassword(email, pass)
-                    .then(function(cred) {
-                        var datos = { uid: cred.user.uid, nombre: nombre, handle: handle, foto: foto, email: email };
-                        db.collection('canales').doc(cred.user.uid).set(datos);
-                        usuarioActualYT = datos;
-                        localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
-                        actualizarUIUsuarioYT();
-                        document.getElementById('mCrearCanal').style.display = 'none';
-                        alert('¡Canal creado con éxito: ' + nombre + '!');
-                    })
-                    .catch(function(err) { alert('Error: ' + err.message); });
-            });
-    } else {
-        usuarioActualYT = { nombre: nombre, handle: handle, foto: foto, email: email };
-        localStorage.setItem('lg_usuario_yt', JSON.stringify(usuarioActualYT));
-        actualizarUIUsuarioYT();
-        document.getElementById('mCrearCanal').style.display = 'none';
-    }
-}
-
-function cambiarCuentaYT() {
-    cerrarMenuYT();
-    document.getElementById('regEmail').value = '';
-    document.getElementById('regPass').value = '';
-    document.getElementById('mCrearCanal').style.display = 'flex';
-}
-
-function cerrarSesionYT() {
-    if (typeof firebase !== 'undefined' && firebase.auth) firebase.auth().signOut();
-    usuarioActualYT = null;
-    localStorage.removeItem('lg_usuario_yt');
-    actualizarUIUsuarioYT();
-    cerrarMenuYT();
-    alert('Sesión cerrada.');
-}
-
-function verMiCanal() {
-    cerrarMenuYT();
-    if (!usuarioActualYT) { abrirModalCanal(); return; }
-    var buscador = document.getElementById('buscador');
-    if (buscador) { buscador.value = usuarioActualYT.nombre; mostrarVideos(); }
-}
-
-function cambiarTemaYT() {
-    document.body.classList.toggle('tema-claro');
-    var claro = document.body.classList.contains('tema-claro');
-    document.getElementById('txtTemaYT').innerText = claro ? 'Aspecto: Claro' : 'Aspecto: Oscuro';
-}
-
-var idiomasYT = ['Español', 'English', 'Português'], idxIdioma = 0;
-function cambiarIdiomaYT() {
-    idxIdioma = (idxIdioma + 1) % idiomasYT.length;
-    document.getElementById('txtIdiomaYT').innerText = 'Idioma: ' + idiomasYT[idxIdioma];
-}
-
-var restringidoYT = false;
-function cambiarRestringidoYT() {
-    restringidoYT = !restringidoYT;
-    document.getElementById('txtRestringidoYT').innerText = 'Modo Restringido: ' + (restringidoYT ? 'activado' : 'desactivado');
-}
-
-var ubicacionesYT = ['Rep. Dominicana', 'México', 'Colombia', 'Estados Unidos', 'España'], idxUbic = 0;
-function cambiarUbicacionYT() {
-    idxUbic = (idxUbic + 1) % ubicacionesYT.length;
-    document.getElementById('txtUbicacionYT').innerText = 'Ubicación: ' + ubicacionesYT[idxUbic];
-}
-
-actualizarUIUsuarioYT();
-
-// ---------- Vista Completa de Canal, Suscriptores y Borrar Videos ----------
-var canalViendoNombre = '';
-var tabCanalActual = 'todo';
-
-function verMiCanal() {
-    cerrarMenuYT();
-    if (!usuarioActualYT) {
-        abrirModalCanal();
-        return;
-    }
-    abrirPerfilDeCanal(usuarioActualYT.nombre);
-}
-
-function abrirPerfilDeCanal(nombreCanal) {
-    canalViendoNombre = nombreCanal;
-    var listaPrincipal = document.getElementById('listaVideos');
-    var vistaCanal = document.getElementById('vistaCanalYT');
-    if (listaPrincipal) listaPrincipal.style.display = 'none';
-    if (vistaCanal) vistaCanal.style.display = 'block';
-    renderizarVistaCanal();
-}
-
-function cerrarVistaCanalYT() {
-    var listaPrincipal = document.getElementById('listaVideos');
-    var vistaCanal = document.getElementById('vistaCanalYT');
-    if (vistaCanal) vistaCanal.style.display = 'none';
-    if (listaPrincipal) listaPrincipal.style.display = '';
-}
-
-function cambiarTabCanal(tab) {
-    tabCanalActual = tab;
-    ['todo', 'videos', 'shorts', 'listas'].forEach(function(t) {
-        var el = document.getElementById('tabCanal' + t.charAt(0).toUpperCase() + t.slice(1));
-        if (el) {
-            el.style.color = (t === tab) ? '#fff' : '#aaa';
-            el.style.borderBottom = (t === tab) ? '2px solid #fff' : 'none';
+          });
+          data = await res.json();
+          if (!data.error) break;
         }
-    });
-    renderizarVistaCanal();
-}
+        if (data.error) throw new Error(data.error.message);
 
-function renderizarVistaCanal() {
-    var esMiPropioCanal = usuarioActualYT && (usuarioActualYT.nombre === canalViendoNombre);
-    var esCreadorPrincipal = esMiPropioCanal && (
-        (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com') ||
-        localStorage.getItem('lg_es_admin') === '1'
-    );
-
-    var misVideos = videos.filter(function(v) {
-        var cVideo = (v.canal || '').toLowerCase();
-        var cViendo = (canalViendoNombre || '').toLowerCase();
-        if (esCreadorPrincipal && (cVideo === 'luis gamer' || !v.autorUid || (usuarioActualYT && v.autorUid === usuarioActualYT.uid))) {
-            return true;
+        let generated = data.candidates[0].content.parts[0].text;
+        generated = generated.replace(/^```(html|python)?\s*/i, "").replace(/```\s*$/i, "").trim();
+        if (mode === "python") {
+          currentCode = generated;
+          editor.value = generated;
+          setView("code");
+          addMsg("¡Programa Python listo! Pulsa 'Descargar .PY' arriba. Para convertirlo a .EXE en Windows ejecuta en consola: pyinstaller --onefile --windowed programa.py");
+        } else {
+          renderApp(generated);
+          addMsg(mode === "game3d" ? "¡Juego 3D + AdMob listo! Prueba los controles en la vista previa." : "¡Listo! App actualizada en la vista previa.");
         }
-        return cVideo === cViendo || (usuarioActualYT && esMiPropioCanal && v.autorUid && v.autorUid === usuarioActualYT.uid);
-    });
-
-    var totalVids = misVideos.length;
-
-    if (tabCanalActual === 'shorts') {
-        misVideos = misVideos.filter(function(v) { return (v.categoria || '').toLowerCase() === 'shorts'; });
-    } else if (tabCanalActual === 'videos') {
-        misVideos = misVideos.filter(function(v) { return (v.categoria || '').toLowerCase() !== 'shorts'; });
-    } else if (tabCanalActual === 'listas') {
-        var userId = (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : 'invitado';
-        misVideos = videos.filter(function(v) {
-            return localStorage.getItem('liked_' + userId + '_' + String(v.docId || v.id)) === '1';
-        });
+      } catch (err) {
+        addMsg("Error de API: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generar / Modificar";
+      }
     }
 
-    var av = document.getElementById('canalAvatarBig');
-    var tit = document.getElementById('canalTituloBig');
-    var stats = document.getElementById('canalStatsBig');
-    var btnSub = document.getElementById('btnSeguirEsteCanal');
-
-    var inicial = (canalViendoNombre || 'C').charAt(0).toUpperCase();
-    if (esMiPropioCanal && usuarioActualYT.foto) {
-        av.innerHTML = '<img src="' + usuarioActualYT.foto + '" style="width:100%;height:100%;object-fit:cover;">';
-    } else {
-        av.innerHTML = inicial;
-    }
-    tit.innerText = canalViendoNombre;
-
-    var handleTxt = (esMiPropioCanal && usuarioActualYT.handle) ? usuarioActualYT.handle : '@' + canalViendoNombre.toLowerCase().replace(/\s+/g, '');
-    stats.innerText = handleTxt + ' • Cargando suscriptores... • ' + totalVids + ' videos';
-
-    if (db) {
-        var canalConsulta = esCreadorPrincipal ? 'Luis Gamer' : canalViendoNombre;
-        var p1 = db.collection('suscriptores_canal').doc(canalConsulta).get().catch(function() { return { exists: false }; });
-        var p2 = db.collection('suscripciones').where('canal', '==', canalConsulta).get().catch(function() { return { docs: [] }; });
-        var p3 = (esCreadorPrincipal && canalViendoNombre !== 'Luis Gamer')
-            ? db.collection('suscripciones').where('canal', '==', canalViendoNombre).get().catch(function() { return { docs: [] }; })
-            : Promise.resolve({ docs: [] });
-
-        Promise.all([p1, p2, p3]).then(function(res) {
-            var docCont = res[0];
-            var snap1 = res[1];
-            var snap2 = res[2];
-
-            var nombresMap = {};
-            snap1.docs.forEach(function(d) {
-                var data = d.data() || {};
-                nombresMap[data.uid || d.id] = data.usuario || data.nombre || 'Seguidor';
-            });
-            snap2.docs.forEach(function(d) {
-                var data = d.data() || {};
-                nombresMap[data.uid || d.id] = data.usuario || data.nombre || 'Seguidor';
-            });
-
-            var listaNombres = Object.values(nombresMap);
-            var countDoc = (docCont.exists && docCont.data().total) ? Number(docCont.data().total) : 0;
-            var totalFinal = Math.max(countDoc, listaNombres.length);
-
-            stats.innerText = handleTxt + ' • ' + totalFinal + ' suscriptores • ' + totalVids + ' videos';
-
-            var cajaSubs = document.getElementById('cajaListaSuscriptoresYT');
-            if (!cajaSubs && stats && stats.parentNode) {
-                cajaSubs = document.createElement('div');
-                cajaSubs.id = 'cajaListaSuscriptoresYT';
-                cajaSubs.style.cssText = 'margin-top:8px; font-size:13px; color:#ccc; background:#1e1e1e; padding:8px 12px; border-radius:8px;';
-                stats.parentNode.appendChild(cajaSubs);
-            }
-            if (cajaSubs) {
-                if (listaNombres.length > 0) {
-                    cajaSubs.innerHTML = '<strong>👥 Suscriptores (' + totalFinal + '):</strong> ' + listaNombres.join(', ');
-                } else {
-                    cajaSubs.innerHTML = '<strong>👥 Suscriptores:</strong> ' + totalFinal + ' seguidores registrados';
-                }
-            }
-        }).catch(function() {
-            stats.innerText = handleTxt + ' • 0 suscriptores • ' + totalVids + ' videos';
-        });
-    } else {
-        stats.innerText = handleTxt + ' • 0 suscriptores • ' + totalVids + ' videos';
+    function autoFixError() {
+      addMsg("Reparando error automáticamente: " + lastError, true);
+      sendPrompt(`Corrige este error de JavaScript en el código actual: ${lastError}`);
     }
 
-    if (btnSub) {
-        btnSub.style.display = esMiPropioCanal ? 'none' : 'inline-block';
-        var yaSuscrito = localStorage.getItem('sub_canal_' + canalViendoNombre) === '1';
-        btnSub.innerText = yaSuscrito ? '✓ Suscrito' : 'Suscribirse';
+    function setView(mode) {
+      iframe.classList.toggle("hidden", mode === "code");
+      editor.classList.toggle("hidden", mode !== "code");
+      iframe.style.maxWidth = mode === "mobile" ? "390px" : "100%";
+      ["desktop", "mobile", "code"].forEach(m => {
+        const b = document.getElementById("btn-" + m);
+        b.className = m === mode
+          ? "px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white"
+          : "px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
     }
 
-    var grid = document.getElementById('gridVideosCanal');
-    if (misVideos.length === 0) {
-        grid.innerHTML = '<div style="color:#888; grid-column:1/-1; padding:20px;">No hay contenido en esta sección todavía.</div>';
-        return;
+    function updateFromEditor() {
+      currentCode = editor.value;
+      iframe.srcdoc = currentCode;
     }
 
-    grid.innerHTML = misVideos.map(function(v) {
-        var clave = String(v.docId || v.id);
-        var btnBorrar = esMiPropioCanal
-            ? '<button onclick="eliminarVideoPropio(\'' + clave + '\')" style="background:#d32f2f; color:#fff; margin-top:8px; width:100%;">🗑️ Eliminar video</button>'
-            : '';
-        return '<div style="background:#1e1e1e; border-radius:10px; overflow:hidden; border:1px solid #333;">' +
-            '<div style="aspect-ratio:16/9; background:#000;"><iframe src="' + v.url + '" style="width:100%;height:100%;border:0;" allowfullscreen></iframe></div>' +
-            '<div style="padding:12px;">' +
-              '<div style="font-weight:bold; margin-bottom:4px;">' + escaparHTML(v.titulo) + '</div>' +
-              '<div style="color:#aaa; font-size:12px;">👁️ ' + (v.vistas || 1) + ' vistas • 👍 ' + (v.likes || 0) + '</div>' +
-              btnBorrar +
-            '</div>' +
-          '</div>';
-    }).join('');
-}
-
-function seguirCanalVisto() {
-    if (!canalViendoNombre) return;
-    if (usuarioActualYT && usuarioActualYT.nombre === canalViendoNombre) {
-        alert('No puedes suscribirte a tu propio canal.');
-        return;
+    function openSettings() {
+      document.getElementById("gemini-key").value = localStorage.getItem("lg_gemini_key") || "";
+      document.getElementById("gh-token").value = localStorage.getItem("lg_gh_token") || "";
+      document.getElementById("settings-modal").classList.remove("hidden");
     }
-    toggleSub(canalViendoNombre);
-}
-
-
-function eliminarVideoPropio(clave) {
-    var v = videos.find(function(x) { return String(x.docId || x.id) === String(clave); });
-    if (!v) return;
-    if (!confirm('¿Seguro que deseas eliminar permanentemente "' + v.titulo + '"?')) return;
-
-    if (db && v.docId) {
-        db.collection('videos').doc(v.docId).delete().then(function() {
-            alert('Video eliminado correctamente.');
-            renderizarVistaCanal();
-        }).catch(function(err) {
-            alert('Error al eliminar: ' + err.message);
-        });
-    } else {
-        videos = videos.filter(function(x) { return String(x.docId || x.id) !== String(clave); });
-        guardarLocal();
-        mostrarVideos();
-        renderizarVistaCanal();
-    }
-}
-
-
-
-// ---------- Inicio de Sesión con Google y Cerrar Sesión ----------
-function entrarConGoogleYT() {
-    if (typeof firebase === 'undefined' || !firebase.auth) {
-        alert('Firebase Authentication aún no está listo.');
-        return;
-    }
-    var provider = new firebase.auth.GoogleAuthProvider();
-    firebase.auth().signInWithPopup(provider)
-        .then(function(res) {
-            var u = res.user;
-            var baseNombre = u.displayName || u.email.split('@');
-            var datos = {
-                uid: u.uid,
-                nombre: baseNombre,
-                handle: '@' + baseNombre.toLowerCase().replace(/[^a-z0-9]/g, ''),
-                foto: u.photoURL || '',
-                email: u.email
-            };
-            if (db) {
-                db.collection('canales').doc(u.uid).set(datos, { merge: true });
-            }
-            usuarioActualYT = datos;
-            localStorage.setItem('lg_usuario_yt', JSON.stringify(datos));
-            if (u.email === 'taiguan71522@gmail.com' || u.email === 'taiguan7@gmail.com') {
-                localStorage.setItem('lg_es_admin', '1');
-            }
-            actualizarUIUsuarioYT();
-            mostrarVideos();
-            var m = document.getElementById('mCrearCanal');
-            if (m) m.style.display = 'none';
-            alert('¡Bienvenido a tu perfil, ' + datos.nombre + '!');
-        })
-        .catch(function(err) {
-            alert('Error al entrar con Google: ' + err.message);
-        });
-}
-
-function cerrarSesionYT() {
-    if (!confirm('¿Deseas cerrar tu sesión actual?')) return;
-    if (typeof firebase !== 'undefined' && firebase.auth) {
-        firebase.auth().signOut();
-    }
-    usuarioActualYT = null;
-    localStorage.removeItem('lg_usuario_yt');
-    localStorage.removeItem('lg_es_admin');
-    actualizarUIUsuarioYT();
-    cerrarVistaCanalYT();
-    mostrarVideos();
-    alert('Sesión cerrada.');
-}
-
-function volverAlInicioCompleto(btn) {
-    if (typeof cerrarVistaCanalYT === 'function') {
-        cerrarVistaCanalYT();
-    }
-    var buscador = document.querySelector('header input');
-    if (buscador) buscador.value = '';
-    if (typeof filtrarCat === 'function') {
-        filtrarCat('Todo', btn);
-    } else if (typeof mostrarVideos === 'function') {
-        mostrarVideos();
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-
-// ---------- CANALES EN VIVO AUTOMÁTICOS (KICK, TWITCH, YOUTUBE) ----------
-var canalesEnVivoAuto = [];
-
-function guardarCanalEnVivoAuto() {
-    if (!usuarioActualYT) {
-        alert('Debes iniciar sesión con tu cuenta para registrar tu canal en vivo.');
-        cerrar('mVivo');
-        abrir('mCrearCanal');
-        return;
+    function closeSettings() { document.getElementById("settings-modal").classList.add("hidden"); }
+    function saveSettings() {
+      localStorage.setItem("lg_gemini_key", document.getElementById("gemini-key").value.trim());
+      localStorage.setItem("lg_gh_token", document.getElementById("gh-token").value.trim());
+      closeSettings();
+      addMsg("Configuración guardada localmente.");
     }
 
-    var plat = document.getElementById('vivoPlataforma').value;
-    var userInput = document.getElementById('vivoUsuarioCanal').value.trim();
-    var titulo = document.getElementById('vivoTitulo').value.trim() || ('Directo de ' + usuarioActualYT.nombre);
-
-    if (!userInput) {
-        alert('Escribe el nombre de usuario de tu canal o el ID de YouTube.');
-        return;
+    function closeGitHubModal() {
+      document.getElementById("github-modal").classList.add("hidden");
     }
 
-    userInput = userInput.replace(/^https?:\/\/(www\.)?(kick\.com|twitch\.tv)\//i, '').replace(/\/.*$/, '');
+    async function fetchGitHubRepos() {
+      const token = localStorage.getItem("lg_gh_token");
+      const headers = { Accept: "application/vnd.github.v3+json" };
 
-    var embedUrl = '';
-    if (plat === 'kick') {
-        embedUrl = 'https://kick.com' + encodeURIComponent(userInput);
-    } else if (plat === 'twitch') {
-        var dominioActual = window.location.hostname || 'taiguan71522.github.io';
-        embedUrl = 'https://twitch.tv' + encodeURIComponent(userInput) + '&parent=' + dominioActual + '&muted=true';
-    } else if (plat === 'youtube') {
-        embedUrl =  encodeURIComponent(userInput);
+      if (token) headers.Authorization = `token ${token}`;
+
+      const userRes = await fetch("https://api.github.com/user", { headers });
+     
+      if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
+      const userData = await userRes.json();
+      const username = userData.login;
+
+      const reposRes = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated`, { headers });
+      if (!reposRes.ok) throw new Error("No se pudo obtener la lista de repositorios.");
+      const repos = await reposRes.json();
+      return { username, repos };
     }
 
-    var nuevoVivo = {
-        plataforma: plat.toUpperCase(),
-        usuarioCanal: userInput,
-        titulo: titulo,
-        url: embedUrl,
-        canal: usuarioActualYT.nombre,
-        autorUid: usuarioActualYT.uid,
-        autorEmail: usuarioActualYT.email || '',
-        creado: Date.now()
-    };
+    async function loadFromGitHub() {
+      const token = localStorage.getItem("lg_gh_token");
+      if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
 
-    if (db) {
-        db.collection('canales_en_vivo').doc(usuarioActualYT.uid + '_' + plat).set(nuevoVivo, { merge: true })
-            .then(function() {
-                alert('¡Listo! Tu canal de ' + nuevoVivo.plataforma + ' quedó vinculado. Aparecerá automáticamente en Inicio y Directos cada vez que transmitas.');
-                document.getElementById('vivoUsuarioCanal').value = '';
-                document.getElementById('vivoTitulo').value = '';
-                cerrar('mVivo');
-            })
-            .catch(function(err) {
-                alert('Error al guardar canal en vivo: ' + err.message);
-            });
-    }
-}
+      const modal = document.getElementById("github-modal");
+      const title = document.getElementById("gh-modal-title");
+      const body = document.getElementById("gh-modal-body");
+      
+      title.textContent = "Cargar desde GitHub — Elige Repositorio";
+      body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Conectando con GitHub en tiempo real...</p>`;
+      modal.classList.remove("hidden");
 
-function eliminarCanalEnVivoAuto(docId) {
-    if (!confirm('¿Eliminar este canal de la lista de directos automáticos?')) return;
-    if (db) {
-        db.collection('canales_en_vivo').doc(docId).delete()
-            .then(function() { alert('Canal en vivo eliminado.'); })
-            .catch(function(err) { alert('No se pudo eliminar: ' + err.message); });
-    }
-}
-
-function renderizarCanalesEnVivoAuto() {
-    var contenedor = document.getElementById('seccionCanalesEnVivoAuto');
-    var gridPrincipal = document.getElementById('listaVideos') || document.querySelector('.grid');
-    if (!gridPrincipal) return;
-
-    if (!contenedor) {
-        contenedor = document.createElement('div');
-        contenedor.id = 'seccionCanalesEnVivoAuto';
-        contenedor.style.cssText = 'margin-bottom:24px;';
-        gridPrincipal.parentNode.insertBefore(contenedor, gridPrincipal);
-    }
-
-    if (!canalesEnVivoAuto || canalesEnVivoAuto.length === 0) {
-        contenedor.innerHTML = '';
-        return;
-    }
-
-    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') || (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-
-    var html = '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
-        '<h3 style="margin:0; color:#ff4d4d; font-size:18px;">🔴 Canales Conectados en Vivo (' + canalesEnVivoAuto.length + ')</h3>' +
-        '<button onclick="abrir(\'mVivo\')" style="background:#d32f2f; color:#fff; font-size:12px; padding:6px 12px; border-radius:16px;">+ Conectar mi Directo</button>' +
-    '</div>' +
-    '<div class="grid">';
-
-    html += canalesEnVivoAuto.map(function(c) {
-        var puedeBorrar = esAdmin || (usuarioActualYT && c.autorUid === usuarioActualYT.uid);
-        return '<div class="card" style="border:1px solid #d32f2f;">' +
-            '<iframe src="' + escaparHTML(c.url) + '" allowfullscreen allow="autoplay; fullscreen"></iframe>' +
-            '<div class="card-body">' +
-                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
-                    '<span style="background:#d32f2f; color:#fff; font-size:11px; font-weight:bold; padding:2px 8px; border-radius:4px;">🔴 ' + escaparHTML(c.plataforma) + ' EN VIVO</span>' +
-                    '<span style="font-size:12px; color:#aaa;">@' + escaparHTML(c.usuarioCanal) + '</span>' +
-                '</div>' +
-                '<div class="card-title">' + escaparHTML(c.titulo) + '</div>' +
-                '<div style="font-size:12px; color:#aaa; margin-bottom:8px;">Canal: ' + escaparHTML(c.canal) + '</div>' +
-                (puedeBorrar ? '<button onclick="eliminarCanalEnVivoAuto(\'' + escaparHTML(c.docId) + '\')" style="background:#b71c1c; color:#fff; font-size:12px; padding:5px 10px;">🗑️ Quitar directo</button>' : '') +
-            '</div>' +
-        '</div>';
-    }).join('');
-
-    html += '</div><hr style="border:none; border-top:1px solid #333; margin:20px 0;">';
-    contenedor.innerHTML = html;
-}
-
-if (typeof db !== 'undefined' && db) {
-    db.collection('canales_en_vivo').orderBy('creado', 'desc').onSnapshot(function(snap) {
-        canalesEnVivoAuto = snap.docs.map(function(d) {
-            var data = d.data();
-            data.docId = d.id;
-            return data;
-        });
-        renderizarCanalesEnVivoAuto();
-    });
-}
-
-
-// ---------- ESTUDIO DE CLIPS COMPLETO Y COMPARTIR ----------
-var ultimoClipGenerado = null;
-var videoLocalUrlEstudio = null;
-
-function abrirEstudioClipsAdmin() {
-    var userFirebase = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
-    var sesionActiva = usuarioActualYT || userFirebase;
-
-    if (!sesionActiva) {
-        localStorage.removeItem('lg_es_admin');
-        localStorage.removeItem('sub_canal_Luis Gamer');
-        alert('🔒 Primero debes iniciar sesión o crear tu cuenta para usar el Estudio de Clips.');
-        abrir('mCrearCanal');
-        return;
-    }
-
-    var emailActual = (sesionActiva.email || '').toLowerCase();
-    var esCreador = (emailActual === 'taiguan71522@gmail.com' || emailActual === 'taiguan7@gmail.com');
-    if (esCreador) {
-        document.getElementById('vistaEstudioClips').style.display = 'block';
-        return;
-    }
-
-    var uidActual = sesionActiva.uid || uidActualCom();
-    if (db) {
-        db.collection('suscripciones').doc('Luis Gamer_' + uidActual).get()
-            .then(function(doc) {
-                if (doc.exists) {
-                    document.getElementById('vistaEstudioClips').style.display = 'block';
-                } else {
-                    alert('🔒 Función exclusiva para suscriptores: Presiona "+ Seguir canal Luis Gamer" primero.');
-                }
-            })
-            .catch(function() {
-                alert('Asegúrate de seguir a Luis Gamer para entrar.');
-            });
-    }
-}
-
-function cerrarEstudioClipsAdmin() {
-    document.getElementById('vistaEstudioClips').style.display = 'none';
-}
-
-function cargarVideoLocalEnEstudio(input) {
-    if (!input || !input.files || !input.files[0]) return;
-    if (videoLocalUrlEstudio) URL.revokeObjectURL(videoLocalUrlEstudio);
-    videoLocalUrlEstudio = URL.createObjectURL(input.files[0]);
-    document.getElementById('clipUrlOrigen').value = 'LOCAL:' + input.files[0].name;
-    generarClipConMandato();
-}
-
-function cambiarFormatoVistaClip(modo) {
-    var box = document.getElementById('clipPreviewBox');
-    if (!box) return;
-    if (modo === '9:16') {
-        box.style.width = '185px';
-        box.style.height = '310px';
-    } else {
-        box.style.width = '100%';
-        box.style.height = '240px';
-    }
-}
-
-function convertirTiempoASegundos(valor) {
-    var txt = (valor || '').toString().trim();
-    if (!txt) return 0;
-    if (txt.indexOf(':') !== -1) {
-        var partes = txt.split(':');
-        if (partes.length === 2) {
-            return (parseInt(partes[0], 10) || 0) * 60 + (parseInt(partes[1], 10) || 0);
-        } else if (partes.length === 3) {
-            return (parseInt(partes[0], 10) || 0) * 3600 + (parseInt(partes[1], 10) || 0) * 60 + (parseInt(partes[2], 10) || 0);
+      try {
+        const { username, repos } = await fetchGitHubRepos();
+        if (!repos.length) {
+          body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No se encontraron repositorios.</p>`;
+          return;
         }
-    }
-    return parseInt(txt, 10) || 0;
-}
 
-function formatearSegundosAMin(seg) {
-    var m = Math.floor(seg / 60);
-    var s = seg % 60;
-    return m + ':' + (s < 10 ? '0' : '') + s;
-}
-
-function actualizarDuracionClipUI() {
-    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
-    var fin = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
-    var dur = fin - ini;
-    var lbl = document.getElementById('clipInfoDuracion');
-    if (!lbl) return;
-    if (dur <= 0) {
-        lbl.style.color = '#ff5252';
-        lbl.textContent = '⚠️ Fin debe ser mayor';
-    } else {
-        lbl.style.color = '#69f0ae';
-        lbl.textContent = '⏱️ ' + dur + 's';
-    }
-}
-
-function aplicarDuracionRapidaClip(segundosExtra) {
-    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
-    document.getElementById('clipFinSeg').value = formatearSegundosAMin(ini + segundosExtra);
-    actualizarDuracionClipUI();
-}
-
-function aplicarEdicionManualClip() {
-    var url = document.getElementById('clipUrlOrigen').value.trim();
-    var ini = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
-    var fin = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
-    if (fin <= ini) fin = ini + 30;
-    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Corte editado';
-    var idYT = (url.indexOf('LOCAL:') === 0) ? 'LOCAL' : ((typeof extraerIdYT === 'function') ? extraerIdYT(url) : null);
-    if (!idYT) {
-        alert('Primero pega un enlace de YouTube o carga un video de tu PC/Celular.');
-        return;
-    }
-    aplicarClipSugerido(idYT, ini, fin, 'Editado', mandato);
-}
-
-function construirSerie15Clips(markers, iniBase) {
-    var lista = [];
-    var inicio = iniBase || 15;
-    if (markers && markers.length > 0) {
-        var ordenados = markers.slice().sort(function(a, b) {
-            return (b.intensityScoreNormalized || 0) - (a.intensityScoreNormalized || 0);
+        body.innerHTML = "";
+        repos.forEach(r => {
+          const btn = document.createElement("button");
+          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-cyan-500 transition flex items-center justify-between group";
+          btn.innerHTML = `
+            <div>
+              <div class="font-bold text-sm text-white group-hover:text-cyan-400 flex items-center gap-2">
+                📂 ${r.name}
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 font-normal">${r.private ? 'Privado' : 'Público'}</span>
+              </div>
+              <div class="text-xs text-slate-400 truncate max-w-xs mt-0.5">${r.description || 'Sin descripción'}</div>
+            </div>
+            <span class="text-xs text-cyan-400 font-semibold opacity-0 group-hover:opacity-100 transition">Ver archivos &rarr;</span>
+          `;
+          btn.onclick = () => loadRepoFiles(username, r.name);
+          body.appendChild(btn);
         });
-        for (var k = 0; k < ordenados.length && lista.length < 15; k++) {
-            var segPico = Math.max(0, Math.floor((ordenados[k].startMillis || 0) / 1000) - 3);
-            var muyCerca = lista.some(function(s) { return Math.abs(s - segPico) < 25; });
-            if (!muyCerca) lista.push(segPico);
+      } catch (e) {
+        body.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error: ${e.message}</p>`;
+      }
+    }
+
+    async function loadRepoFiles(username, repoName) {
+      const token = localStorage.getItem("lg_gh_token");
+      const title = document.getElementById("gh-modal-title");
+      const body = document.getElementById("gh-modal-body");
+      
+      title.textContent = `Archivos de "${repoName}"`;
+      body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Leyendo archivos...</p>`;
+
+      try {
+        const headers = { Accept: "application/vnd.github.v3+json" };
+        if (token) headers.Authorization = `token ${token}`;
+
+        const res = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/`, { headers });
+        if (!res.ok) throw new Error("No se pudo leer el contenido del repositorio.");
+        const items = await res.json();
+        const files = Array.isArray(items) ? items.filter(i => i.type === "file") : [items];
+
+        if (!files.length) {
+          body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Este repositorio no contiene archivos directos.</p>`;
+          return;
         }
-    }
-    var cursor = inicio;
-    while (lista.length < 15) {
-        var existe = lista.some(function(s) { return Math.abs(s - cursor) < 25; });
-        if (!existe) lista.push(cursor);
-        cursor += 35;
-    }
-    lista.sort(function(a, b) { return a - b; });
-    return lista;
-}
 
-function aplicarClipSugerido(idYT, ini, fin, etiqueta, mandato) {
-    ini = Math.max(0, Math.floor(Number(ini) || 0));
-    fin = Math.max(ini + 1, Math.floor(Number(fin) || ini + 15));
-    var duracion = fin - ini;
-    var linkYoutubeExacto =  idYT + '&t=' + ini + 's';
-
-    var box = document.getElementById('clipPreviewBox');
-
-    if (videoLocalUrlEstudio && idYT === 'LOCAL') {
-        box.innerHTML = '<video src="' + videoLocalUrlEstudio + '#t=' + ini + ',' + fin + '" controls autoplay playsinline style="width:100%; height:100%; background:#000;"></video>';
-    } else {
-        var embedClip =  idYT + '?start=' + ini + '&end=' + fin + '&autoplay=1&rel=0';
-
-        box.innerHTML =
-            '<div style="width:100%; height:100%; display:flex; flex-direction:column;">' +
-                '<iframe src="' + embedClip + '" referrerpolicy="strict-origin-when-cross-origin" style="width:100%; flex:1; border:none;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>' +
-                '<a href="' + linkYoutubeExacto + '" target="_blank" rel="noopener" style="background:#1565c0; color:#fff; font-size:11px; text-align:center; padding:6px; text-decoration:none; font-weight:bold;">▶️ Abrir corte exacto (' + formatearSegundosAMin(ini) + ') en YouTube</a>' +
-            '</div>';
-    }
-
-    var tagNum = etiqueta ? ('[' + etiqueta + '] ') : '';
-    var tituloGenerado = '🔥 ' + tagNum + mandato.charAt(0).toUpperCase() + mandato.slice(1) + ' (' + duracion + 's) | Luis Gamer';
-    var hashtags = '#LuisGamer #Gaming #Shorts #Clips #Viral #Directo #Gameplay';
-    document.getElementById('clipResultadoTexto').value = tituloGenerado + '\n\n' + hashtags;
-
-    ultimoClipGenerado = {
-        idYT: idYT,
-        ini: ini,
-        fin: fin,
-        titulo: tituloGenerado,
-        url:  idYT + '?start=' + ini + '&end=' + fin,
-        urlPublica: (idYT === 'LOCAL') ? window.location.href : linkYoutubeExacto,
-        categoria: 'Shorts'
-    };
-}
-
-function pintarBotonesSerieClips(idYT, segundosLista, duracionClip, mandato) {
-    var boxSugeridos = document.getElementById('clipsSugeridosAuto');
-    if (!boxSugeridos) return;
-    var mandatoSeguro = mandato.replace(/'/g, '').replace(/"/g, '');
-    boxSugeridos.innerHTML = segundosLista.map(function(seg, idx) {
-        var num = idx + 1;
-        return '<button type="button" onclick="aplicarClipSugerido(\'' + idYT + '\', ' + seg + ', ' + (seg + duracionClip) + ', \'Parte ' + num + '/15\', \'' + mandatoSeguro + '\')" style="background:#4a148c; color:#fff; font-size:11px; padding:5px 9px; border-radius:12px; border:1px solid #7b1fa2;">🎬 Clip #' + num + ' (' + formatearSegundosAMin(seg) + ')</button>';
-    }).join('');
-}
-
-function generarClipConMandato() {
-    var url = document.getElementById('clipUrlOrigen').value.trim();
-    var mandato = document.getElementById('clipMandatoTxt').value.trim() || 'Momentos épicos';
-    var idYT = (url.indexOf('LOCAL:') === 0) ? 'LOCAL' : ((typeof extraerIdYT === 'function') ? extraerIdYT(url) : null);
-
-    if (!idYT) {
-        alert('Pega un enlace válido de YouTube o elige un video de tu PC/Celular.');
-        return;
-    }
-
-    var boxSugeridos = document.getElementById('clipsSugeridosAuto');
-    var iniManual = convertirTiempoASegundos(document.getElementById('clipInicioSeg').value);
-    var finManual = convertirTiempoASegundos(document.getElementById('clipFinSeg').value);
-    var duracionElegida = (finManual > iniManual) ? (finManual - iniManual) : 30;
-    var baseInicio = (iniManual > 0) ? iniManual : 15;
-
-    if (idYT === 'LOCAL') {
-        var serieLocal = construirSerie15Clips(null, baseInicio);
-        pintarBotonesSerieClips('LOCAL', serieLocal, duracionElegida, mandato);
-        aplicarClipSugerido('LOCAL', serieLocal[0], serieLocal[0] + duracionElegida, 'Parte 1/15', mandato);
-        return;
-    }
-
-    if (boxSugeridos) {
-        boxSugeridos.innerHTML = '<span style="font-size:12px; color:#ffd740; padding:6px;">⏳ Creando 15 cortes...</span>';
-    }
-
-    fetch('https://lemnoslife.com' + encodeURIComponent(idYT))
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            var markers = (data && data.items && data.items[0] && data.items[0].mostReplayed && 
-data.items[0].mostReplayed.markers) || [];
-
-
-            var serie15 = construirSerie15Clips(markers, baseInicio);
-            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
-            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
-        })
-        .catch(function() {
-            var serie15 = construirSerie15Clips(null, baseInicio);
-            pintarBotonesSerieClips(idYT, serie15, duracionElegida, mandato);
-            aplicarClipSugerido(idYT, serie15[0], serie15[0] + duracionElegida, 'Parte 1/15', mandato);
+        body.innerHTML = "";
+        files.forEach(f => {
+          const btn = document.createElement("button");
+          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500 transition flex items-center justify-between group";
+          btn.innerHTML = `
+            <div class="font-mono text-xs font-semibold text-white group-hover:text-emerald-400 flex items-center gap-2">
+              📄 ${f.name}
+            </div>
+            <span class="text-xs text-emerald-400 font-semibold opacity-0 group-hover:opacity-100 transition">Cargar al Editor &rarr;</span>
+          `;
+          btn.onclick = async () => {
+            loadedRepo = repoName;
+            loadedGhPath = f.name;
+            closeGitHubModal();
+            addMsg(`Cargando archivo "${f.name}"...`);
+            
+            const fileRes = await fetch(f.url, { headers });
+            const fileData = await fileRes.json();
+            const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ""))));
+            renderApp(decoded);
+            addMsg(`¡Cargado "${loadedGhPath}" desde el repositorio "${loadedRepo}" con éxito!`);
+          };
+          body.appendChild(btn);
         });
-}
-
-function copiarTextoClip() {
-    var caja = document.getElementById('clipResultadoTexto');
-    if (!caja || !caja.value.trim()) {
-        alert('Primero genera un corte.');
-        return;
-    }
-    caja.select();
-    document.execCommand('copy');
-    alert('¡Título y hashtags copiados!');
-}
-
-function publicarClipEnLuisGamer() {
-    if (!ultimoClipGenerado || ultimoClipGenerado.idYT === 'LOCAL') {
-        alert('Genera primero un corte desde un enlace de YouTube para publicarlo en Shorts.');
-        return;
-    }
-    if (!db) return;
-    var tituloFinal = document.getElementById('clipResultadoTexto').value.split('\n')[0].trim() || ultimoClipGenerado.titulo;
-    db.collection('videos').add({
-        titulo: tituloFinal,
-        canal: (usuarioActualYT && usuarioActualYT.nombre) ? usuarioActualYT.nombre : 'Luis Gamer',
-        url: ultimoClipGenerado.url,
-        categoria: 'Shorts',
-        vistas: 1,
-        likes: 0,
-        autorUid: (usuarioActualYT && usuarioActualYT.uid) ? usuarioActualYT.uid : '',
-        creado: Date.now()
-    }).then(function() {
-        alert('¡Corte publicado en Shorts!');
-        cerrarEstudioClipsAdmin();
-    });
-}
-
-function compartirEnPlataforma(plataforma) {
-    if (!ultimoClipGenerado) {
-        alert('Primero genera o selecciona un corte.');
-        return;
-    }
-    var texto = document.getElementById('clipResultadoTexto').value.trim() || ultimoClipGenerado.titulo;
-    var enlace = ultimoClipGenerado.urlPublica;
-
-    if (plataforma === 'nativo' && navigator.share) {
-        navigator.share({ title: ultimoClipGenerado.titulo, text: texto, url: enlace }).catch(function() {});
-        return;
-    }
-    if (plataforma === 'facebook') {
-        window.open('https://facebook.com' + encodeURIComponent(enlace), '_blank', 'noopener,width=650,height=500');
-    } else if (plataforma === 'whatsapp') {
-        window.open('https://whatsapp.com' + encodeURIComponent(texto + '\n' + enlace), '_blank', 'noopener');
-    } else if (plataforma === 'x') {
-        window.open('https://twitter.com' + encodeURIComponent(texto) + '&url=' + encodeURIComponent(enlace), '_blank', 'noopener');
-    } else if (plataforma === 'telegram') {
-        window.open('https://t.me' + encodeURIComponent(enlace) + '&text=' + encodeURIComponent(texto), '_blank', 'noopener');
-    } else {
-        copiarTextoClip();
-    }
-}
-
-
-
-// ---------- COMPARTIR CORTE DIRECTO Y REDES ACTIVAS ----------
-function compartirCorteDirectoRedes() {
-    if (!ultimoClipGenerado) {
-        alert('Primero genera tu serie de clips con el botón morado.');
-        return;
-    }
-    var textoCompleto = document.getElementById('clipResultadoTexto').value.trim() || ultimoClipGenerado.titulo;
-    var urlCorte = ultimoClipGenerado.url.replace('/embed/', '/watch?v=').replace('?start=', '&t=');
-
-    if (navigator.share) {
-        navigator.share({
-            title: ultimoClipGenerado.titulo,
-            text: textoCompleto,
-            url: urlCorte
-        }).catch(function() {});
-    } else {
-        var fbShare = 'https://facebook.com' + encodeURIComponent(urlCorte) + '&quote=' + encodeURIComponent(textoCompleto);
-        window.open(fbShare, '_blank', 'noopener');
-    }
-}
-
-var redesActivasCreador = {
-    youtube: { activa: true, url: 'https://youtube.com', label: 'YouTube', color: '#d32f2f' },
-    facebook: { activa: false, url: 'https://facebook.com', label: 'Facebook', color: '#1565c0' },
-    instagram: { activa: false, url: 'https://instagram.com', label: 'Instagram', color: '#c2185b' },
-    tiktok: { activa: false, url: 'https://tiktok.com', label: 'TikTok', color: '#111111' }
-};
-
-function configurarMisRedesActivas() {
-    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
-        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
-    if (!esAdmin) return;
-
-    var redElegida = prompt('¿Qué red quieres activar o editar?\nEscribe: youtube, facebook, instagram o tiktok');
-    if (!redElegida) return;
-    redElegida = redElegida.toLowerCase().trim();
-    if (!redesActivasCreador[redElegida]) {
-        alert('Opción no válida. Escribe: youtube, facebook, instagram o tiktok.');
-        return;
+      } catch (e) {
+        body.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error: ${e.message}</p>`;
+      }
     }
 
-    var nuevoEnlace = prompt('Pega el enlace oficial de tu página de ' + redesActivasCreador[redElegida].label + ' (o déjalo vacío para desactivarla):', redesActivasCreador[redElegida].url);
-    if (nuevoEnlace === null) return;
-
-    if (nuevoEnlace.trim() === '') {
-        redesActivasCreador[redElegida].activa = false;
-    } else {
-        redesActivasCreador[redElegida].url = nuevoEnlace.trim();
-        redesActivasCreador[redElegida].activa = true;
+    async function downloadZip() {
+      const zip = new JSZip();
+      zip.file("index.html", currentCode);
+      zip.file("manifest.json", JSON.stringify({
+        name: "LG Studio App",
+        short_name: "LG App",
+        start_url: "./index.html",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#06b6d4"
+      }, null, 2));
+      zip.file("sw.js", "self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));");
+      zip.file("app-ads.txt", "google.com, pub-3468112774710216, DIRECT, f08c47fec0942fa0");
+      
+      const blob = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lg-studio-pwa.zip";
+      a.click();
     }
 
-    if (db) {
-        db.collection('config_canal').doc('redes_luis_gamer').set(redesActivasCreador, { merge: true });
+    async function publishGitHub() {
+      const token = localStorage.getItem("lg_gh_token");
+      if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
+
+      const modal = document.getElementById("github-modal");
+      const title = document.getElementById("gh-modal-title");
+      const body = document.getElementById("gh-modal-body");
+      
+      title.textContent = "Publicar en GitHub — Selecciona Destino";
+      body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Cargando repositorios y opciones de publicación...</p>`;
+      modal.classList.remove("hidden");
+
+      try {
+        const { username, repos } = await fetchGitHubRepos();
+
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Seleccionar Repositorio Existente o Crear Nuevo</label>
+              <select id="pub-repo-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white">
+                <option value="__new__">✨ + Crear un nuevo repositorio...</option>
+                ${repos.map(r => `<option value="${r.name}" ${loadedRepo === r.name ? 'selected' : ''}>${r.name} (${r.private ? 'Privado' : 'Público'})</option>`).join('')}
+              </select>
+            </div>
+            <div id="pub-new-repo-box" class="hidden">
+              <label class="block text-xs text-slate-400 mb-1">Nombre del Nuevo Repositorio</label>
+              <input id="pub-new-repo-name" type="text" placeholder="mi-nueva-app" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nombre del Archivo de Destino</label>
+              <input id="pub-file-path" type="text" value="${loadedGhPath || 'index.html'}" placeholder="index.html" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white font-mono" />
+            </div>
+          </div>
+        `;
+
+        const select = document.getElementById("pub-repo-select");
+        const newBox = document.getElementById("pub-new-repo-box");
+        select.onchange = () => {
+          newBox.classList.toggle("hidden", select.value !== "__new__");
+        };
+        select.onchange();
+
+        const footer = document.getElementById("gh-modal-footer");
+        footer.innerHTML = `
+          <button onclick="closeGitHubModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300 hover:bg-slate-700">Cancelar</button>
+          <button onclick="executePublish('${username}')" class="px-4 py-2 rounded-lg text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Publicar Ahora</button>
+        `;
+      } catch (e) {
+        body.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error: ${e.message}</p>`;
+      }
     }
-    pintarRedesActivasUI();
-}
 
-function pintarRedesActivasUI() {
-    var esAdmin = (localStorage.getItem('lg_es_admin') === '1') ||
-        (usuarioActualYT && (usuarioActualYT.email === 'taiguan71522@gmail.com' || usuarioActualYT.email === 'taiguan7@gmail.com'));
+    async function executePublish(username) {
+      const token = localStorage.getItem("lg_gh_token");
+      const selectVal = document.getElementById("pub-repo-select")?.value;
+      const pathInput = document.getElementById("pub-file-path")?.value.trim() || "index.html";
 
-    var botonesHtml = Object.keys(redesActivasCreador).map(function(key) {
-        var r = redesActivasCreador[key];
-        if (!r.activa) return '';
-        return '<a href="' + escaparHTML(r.url) + '" target="_blank" rel="noopener" style="background:' + r.color + '; color:#fff; border:1px solid #444; text-decoration:none; font-size:12px; font-weight:bold; padding:5px 11px; border-radius:16px; display:inline-flex; align-items:center; gap:5px;">' +
-            '<span style="color:#69f0ae;">●</span> ' + escaparHTML(r.label) + ' ACTIVA' +
-        '</a>';
-    }).join('');
+      let targetRepo = selectVal;
+      const headers = { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" };
 
-    if (esAdmin) {
-        botonesHtml += '<button type="button" onclick="configurarMisRedesActivas()" style="background:#2b2b2b; color:#fff; font-size:12px; padding:5px 11px; border-radius:16px; border:1px dashed #666;">⚙️ Activar / Editar Redes</button>';
-    }
+      closeGitHubModal();
+      addMsg("Preparando publicación en GitHub...");
 
-    var cajaPerfil = document.getElementById('barraRedesActivasCanal');
-    if (cajaPerfil) cajaPerfil.innerHTML = botonesHtml;
+      try {
+        if (targetRepo === "__new__") {
+          const newName = document.getElementById("pub-new-repo-name")?.value.trim();
+          if (!newName) { alert("Introduce un nombre para el nuevo repositorio."); return; }
+          targetRepo = newName.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
-    var headerEl = document.querySelector('header');
-    var cajaHeader = document.getElementById('barraRedesActivasHeader');
-    if (headerEl && !cajaHeader) {
-        cajaHeader = document.createElement('div');
-        cajaHeader.id = 'barraRedesActivasHeader';
-        cajaHeader.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
-        headerEl.appendChild(cajaHeader);
-    }
-    if (cajaHeader) cajaHeader.innerHTML = botonesHtml;
-}
-
-if (typeof db !== 'undefined' && db) {
-    db.collection('config_canal').doc('redes_luis_gamer').onSnapshot(function(doc) {
-        if (doc.exists) {
-            var data = doc.data();
-            Object.keys(redesActivasCreador).forEach(function(k) {
-                if (data[k]) redesActivasCreador[k] = data[k];
-            });
+          const createRes = await fetch("https://api.github.com/user/repos", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ name: targetRepo, description: "Creado con LG Studio IA", homepage: `https://${username}.github.io/${targetRepo}/`, auto_init: true })
+          });
+          if (!createRes.ok && createRes.status !== 422) throw new Error("No se pudo crear el nuevo repositorio.");
+          await new Promise(r => setTimeout(r, 2000));
         }
-        pintarRedesActivasUI();
-    });
-}
-setTimeout(pintarRedesActivasUI, 1200);
 
+        loadedRepo = targetRepo;
+        loadedGhPath = pathInput;
 
-</script>
+        const apiUrl = `https://api.github.com/repos/${username}/${targetRepo}/contents/${pathInput}`;
+        const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
 
+        let sha = null;
+        const check = await fetch(apiUrl, { headers });
+        if (check.ok) {
+          const existing = await check.json();
+          sha = existing.sha;
+        }
+
+        const res = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            message: `Actualizar ${pathInput} mediante LG Studio IA`,
+            content: contentB64,
+            ...(sha ? { sha } : {})
+          })
+        });
+
+        if (!res.ok) throw new Error("No se pudo guardar el archivo en GitHub.");
+
+        const liveUrl = `https://${username}.github.io/${targetRepo}/${pathInput === 'index.html' ? '' : pathInput}`;
+        addMsg(`¡Publicado con éxito en GitHub!\nRepositorio: ${targetRepo}\nEnlace: ${liveUrl}`);
+      } catch (e) {
+        alert("Error al publicar en GitHub: " + e.message);
+      }
+    }
+
+    function changeMode() {
+      const mode = document.getElementById("project-mode").value;
+      const isPy = mode === "python";
+      document.getElementById("btn-dl-py").classList.toggle("hidden", !isPy);
+      if (isPy) {
+        setView("code");
+        addMsg("Modo Programa PC activado. Describe el programa que quieres crear (ej. escáner de archivos, organizador, bot, etc.).");
+      } else if (mode === "game3d") {
+        setView("desktop");
+        addMsg("Modo Motor Juego 3D + AdMob activado. Describe el juego 3D que deseas (ej. shooter espacial, supervivencia zombi 3D, carreras...) y lo generaré con Three.js, controles PC/móvil y anuncios AdMob.");
+      } else {
+        setView("desktop");
+        addMsg("Modo Web / App Móvil activado.");
+      }
+    }
+
+    function downloadPy() {
+      const blob = new Blob([currentCode], { type: "text/x-python" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "programa.py";
+      a.click();
+    }
+
+    renderApp(currentCode);
+  </script>
 </body>
 </html>
