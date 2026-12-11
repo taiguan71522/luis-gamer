@@ -96,7 +96,8 @@
         <button onclick="closeGitHubModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
       </div>
       
-      <div id="gh-modal-body" class="flex-1 overflow-y-auto space-y-2 pr-1">
+      <!-- Contenedor vertical optimizado con scroll -->
+      <div id="gh-modal-body" class="flex-1 flex flex-col overflow-y-auto max-h-[60vh] space-y-2 pr-1">
         <!-- Contenido dinámico (Repos o Archivos) -->
       </div>
 
@@ -306,61 +307,47 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       document.getElementById("github-modal").classList.add("hidden");
     }
 
+    async function fetchGitHubRepos() {
+      const token = localStorage.getItem("lg_gh_token");
+      const headers = { Accept: "application/vnd.github.v3+json" };
+
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const userRes = await fetch(`https://api.github.com/user?t=${Date.now()}`, { headers });
+     
+      if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
+      const userData = await userRes.json();
+      const username = userData.login;
+
+      const reposRes = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated&t=${Date.now()}`, { headers });
+      if (!reposRes.ok) throw new Error("No se pudo obtener la lista de repositorios.");
+      const repos = await reposRes.json();
+      return { username, repos };
+    }
+
     async function loadFromGitHub() {
       const token = localStorage.getItem("lg_gh_token");
+      if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
+
       const modal = document.getElementById("github-modal");
       const title = document.getElementById("gh-modal-title");
       const body = document.getElementById("gh-modal-body");
       
       title.textContent = "Cargar desde GitHub — Elige Repositorio";
-      body.innerHTML = `
-        <div class="mb-4 p-3 rounded-xl bg-slate-800/50 border border-slate-700 space-y-2">
-          <label class="block text-xs font-semibold text-slate-300">O pegar URL directa de archivo crudo (Raw) o repositorio:</label>
-          <div class="flex gap-2">
-            <input id="gh-manual-url" type="text" placeholder="https://raw.githubusercontent.com/... o https://github.com/..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500" />
-            <button onclick="loadManualGitHubUrl()" class="px-3 py-2 bg-cyan-700 hover:bg-cyan-600 text-white rounded-lg text-xs font-semibold shrink-0">Cargar URL</button>
-          </div>
-        </div>
-        <div class="border-t border-slate-800 pt-3">
-          <p class="text-xs text-slate-400 py-4 text-center">Conectando con repositorios de GitHub...</p>
-        </div>
-      `;
+      body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Conectando con GitHub en tiempo real...</p>`;
       modal.classList.remove("hidden");
 
       try {
-        let repos = [];
-        let username = "taiguan71522";
-
-        const headers = { Accept: "application/vnd.github.v3+json" };
-        if (token) headers.Authorization = `token ${token}`;
-
-        // Intentar primero autenticado si hay token o usuario configurado
-        let res = await fetch(`https://api.github.com/user/repos?sort=updated&per_page=100`, { headers, cache: "no-store" });
-        if (res.ok) {
-          repos = await res.json();
-          const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
-          if (userRes.ok) {
-            const userData = await userRes.json();
-            username = userData.login;
-          }
-        } else {
-          // Fallback público predeterminado
-          res = await fetch(`https://api.github.com/users/taiguan71522/repos?sort=updated&per_page=100`, { headers, cache: "no-store" });
-          if (res.ok) {
-            repos = await res.json();
-          }
-        }
-
-        const container = body.querySelector("div:last-child");
+        const { username, repos } = await fetchGitHubRepos();
         if (!repos.length) {
-          container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No se encontraron repositorios o límite de API alcanzado.</p>`;
+          body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No se encontraron repositorios.</p>`;
           return;
         }
 
-        container.innerHTML = "";
+        body.innerHTML = "";
         repos.forEach(r => {
           const btn = document.createElement("button");
-          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-cyan-500 transition flex items-center justify-between group mb-2";
+          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-cyan-500 transition flex items-center justify-between group";
           btn.innerHTML = `
             <div>
               <div class="font-bold text-sm text-white group-hover:text-cyan-400 flex items-center gap-2">
@@ -371,38 +358,11 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
             </div>
             <span class="text-xs text-cyan-400 font-semibold opacity-0 group-hover:opacity-100 transition">Ver archivos &rarr;</span>
           `;
-          btn.onclick = () => loadRepoFiles(r.owner ? r.owner.login : username, r.name);
-          container.appendChild(btn);
+          btn.onclick = () => loadRepoFiles(username, r.name);
+          body.appendChild(btn);
         });
       } catch (e) {
-        const container = body.querySelector("div:last-child");
-        container.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error al listar repositorios: ${e.message}</p>`;
-      }
-    }
-
-    async function loadManualGitHubUrl() {
-      const urlInput = document.getElementById("gh-manual-url").value.trim();
-      if (!urlInput) { alert("Introduce una URL válida."); return; }
-
-      closeGitHubModal();
-      addMsg("Cargando archivo desde URL externa...");
-
-      try {
-        let fetchUrl = urlInput;
-        // Transformar URL de github.com a raw.githubusercontent.com si es necesario
-        if (urlInput.includes("github.com") && !urlInput.includes("raw.githubusercontent.com")) {
-          fetchUrl = urlInput
-            .replace("github.com", "raw.githubusercontent.com")
-            .replace("/blob/", "/");
-        }
-
-        const res = await fetch(fetchUrl);
-        if (!res.ok) throw new Error("No se pudo descargar el archivo de la URL proporcionada.");
-        const code = await res.text();
-        renderApp(code);
-        addMsg("¡Archivo cargado correctamente desde URL!");
-      } catch (e) {
-        addMsg("Error cargando URL: " + e.message);
+        body.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error: ${e.message}</p>`;
       }
     }
 
@@ -415,10 +375,10 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Leyendo archivos...</p>`;
 
       try {
-        const headers = { Accept: "application/vnd.github.v3+json"};
-        if (token) headers.Authorization = `token ${token}`;
+        const headers = { Accept: "application/vnd.github.v3+json" };
+        if (token) headers.Authorization = `Bearer ${token}`;
 
-        const res = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/`, { headers });
+        const res = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/?t=${Date.now()}`, { headers });
         if (!res.ok) throw new Error("No se pudo leer el contenido del repositorio.");
         const items = await res.json();
         const files = Array.isArray(items) ? items.filter(i => i.type === "file") : [items];
@@ -431,7 +391,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
         body.innerHTML = "";
         files.forEach(f => {
           const btn = document.createElement("button");
-          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500 transition flex items-center justify-between group mb-2";
+          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500 transition flex items-center justify-between group";
           btn.innerHTML = `
             <div class="font-mono text-xs font-semibold text-white group-hover:text-emerald-400 flex items-center gap-2">
               📄 ${f.name}
@@ -444,7 +404,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
             closeGitHubModal();
             addMsg(`Cargando archivo "${f.name}"...`);
             
-            const fileRes = await fetch(f.url, { headers });
+            const fileRes = await fetch(`${f.url}&t=${Date.now()}`, { headers });
             const fileData = await fileRes.json();
             const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ""))));
             renderApp(decoded);
@@ -491,18 +451,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       modal.classList.remove("hidden");
 
       try {
-        let repos = [];
-        let username = "taiguan71522";
-        const headers = { Accept: "application/vnd.github.v3+json", Authorization: `token ${token}` };
-
-        const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
-        if (userRes.ok) {
-          const userData = await userRes.json();
-          username = userData.login;
-        }
-
-        const reposRes = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated`, { headers });
-        if (reposRes.ok) repos = await reposRes.json();
+        const { username, repos } = await fetchGitHubRepos();
 
         body.innerHTML = `
           <div class="space-y-4">
@@ -547,7 +496,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       const pathInput = document.getElementById("pub-file-path").value.trim() || "index.html";
 
       let targetRepo = selectVal;
-      const headers = { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json", cache: "no-store" };
+      const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" };
 
       closeGitHubModal();
       addMsg("Preparando publicación en GitHub...");
@@ -574,7 +523,7 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
         const contentB64 = btoa(unescape(encodeURIComponent(currentCode)));
 
         let sha = null;
-        const check = await fetch(apiUrl, { headers });
+        const check = await fetch(`${apiUrl}?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" } });
         if (check.ok) {
           const existing = await check.json();
           sha = existing.sha;
