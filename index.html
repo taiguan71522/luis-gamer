@@ -278,12 +278,12 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
 
     async function fetchGitHubRepos() {
       const token = localStorage.getItem("lg_gh_token");
-      const headers = { Accept: "application/vnd.github.v3+json" };
-
-      if (token) headers.Authorization = `token ${token}`;
+      const headers = { 
+        "Authorization": "token " + token, 
+        "Accept": "application/vnd.github.v3+json" 
+      };
 
       const userRes = await fetch("https://api.github.com/user", { headers });
-     
       if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
       const userData = await userRes.json();
       const username = userData.login;
@@ -298,40 +298,53 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       const token = localStorage.getItem("lg_gh_token");
       if (!token) { alert("Guarda primero tu GitHub Token en Configurar API."); openSettings(); return; }
 
-      const modal = document.getElementById("github-modal");
-      const title = document.getElementById("gh-modal-title");
-      const body = document.getElementById("gh-modal-body");
-      
-      title.textContent = "Cargar desde GitHub — Elige Repositorio";
-      body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Conectando con GitHub en tiempo real...</p>`;
-      modal.classList.remove("hidden");
+      const inputVal = prompt("Introduce la URL de tu repositorio o página de GitHub (ej: https://github.com/usuario/repo o https://usuario.github.io/repo/):");
+      if (!inputVal) return;
+
+      let username = "";
+      let repoName = "";
+
+      const cleanVal = inputVal.trim();
+      if (cleanVal.includes("github.io")) {
+        const match = cleanVal.match(/https?:\/\/([^\.]+)\.github\.io\/([^\/]+)/);
+        if (match) {
+          username = match[1];
+          repoName = match[2];
+        }
+      } else if (cleanVal.includes("github.com")) {
+        const match = cleanVal.match(/https?:\/\/github\.com\/([^\/]+)\/([^\/]+)/);
+        if (match) {
+          username = match[1];
+          repoName = match[2].replace(/\.git$/, "");
+        }
+      }
+
+      if (!username || !repoName) {
+        alert("No se pudo extraer el usuario y el repositorio de la URL proporcionada. Asegúrate de que el formato sea correcto.");
+        return;
+      }
+
+      addMsg(`Cargando archivo index.html desde ${username}/${repoName}...`);
 
       try {
-        const { username, repos } = await fetchGitHubRepos();
-        if (!repos.length) {
-          body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No se encontraron repositorios.</p>`;
-          return;
-        }
+        const headers = { 
+          "Authorization": "token " + token, 
+          "Accept": "application/vnd.github.v3+json" 
+        };
 
-        body.innerHTML = "";
-        repos.forEach(r => {
-          const btn = document.createElement("button");
-          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-cyan-500 transition flex items-center justify-between group";
-          btn.innerHTML = `
-            <div>
-              <div class="font-bold text-sm text-white group-hover:text-cyan-400 flex items-center gap-2">
-                📂 ${r.name}
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 font-normal">${r.private ? 'Privado' : 'Público'}</span>
-              </div>
-              <div class="text-xs text-slate-400 truncate max-w-xs mt-0.5">${r.description || 'Sin descripción'}</div>
-            </div>
-            <span class="text-xs text-cyan-400 font-semibold opacity-0 group-hover:opacity-100 transition">Ver archivos &rarr;</span>
-          `;
-          btn.onclick = () => loadRepoFiles(username, r.name);
-          body.appendChild(btn);
-        });
+        const fileRes = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/index.html`, { headers });
+        if (!fileRes.ok) throw new Error("No se pudo encontrar el archivo index.html en el repositorio especificado.");
+        
+        const fileData = await fileRes.json();
+        const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ""))));
+        
+        loadedRepo = repoName;
+        loadedGhPath = "index.html";
+        renderApp(decoded);
+        addMsg(`¡Cargado "index.html" desde el repositorio "${loadedRepo}" con éxito!`);
       } catch (e) {
-        body.innerHTML = `<p class="text-xs text-red-400 py-4 text-center">Error: ${e.message}</p>`;
+        alert("Error al cargar desde GitHub: " + e.message);
+        addMsg("Error al cargar desde GitHub: " + e.message);
       }
     }
 
@@ -344,8 +357,10 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
       body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Leyendo archivos...</p>`;
 
       try {
-        const headers = { Accept: "application/vnd.github.v3+json" };
-        if (token) headers.Authorization = `token ${token}`;
+        const headers = { 
+          "Authorization": "token " + token, 
+          "Accept": "application/vnd.github.v3+json" 
+        };
 
         const res = await fetch(`https://api.github.com/repos/${username}/${repoName}/contents/`, { headers });
         if (!res.ok) throw new Error("No se pudo leer el contenido del repositorio.");
@@ -461,18 +476,18 @@ Si ya existe código previo, modifícalo según lo pedido manteniendo todo funci
 
     async function executePublish(username) {
       const token = localStorage.getItem("lg_gh_token");
-      const selectVal = document.getElementById("pub-repo-select")?.value;
-      const pathInput = document.getElementById("pub-file-path")?.value.trim() || "index.html";
+      const selectVal = document.getElementById("pub-repo-select").value;
+      const pathInput = document.getElementById("pub-file-path").value.trim() || "index.html";
 
       let targetRepo = selectVal;
-      const headers = { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" };
+      const headers = { "Authorization": "token " + token, "Content-Type": "application/json", "Accept": "application/vnd.github.v3+json" };
 
       closeGitHubModal();
       addMsg("Preparando publicación en GitHub...");
 
       try {
         if (targetRepo === "__new__") {
-          const newName = document.getElementById("pub-new-repo-name")?.value.trim();
+          const newName = document.getElementById("pub-new-repo-name").value.trim();
           if (!newName) { alert("Introduce un nombre para el nuevo repositorio."); return; }
           targetRepo = newName.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
