@@ -187,84 +187,85 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    // --- MOTOR DE DESCUBRIMIENTO DINÁMICO DE MODELOS Y LLAMADA GEMINI ---
-    async function getActiveGeminiModels(apiKey) {
-      const fallbackList = ["gemini-2.5-pro", "gemini-3-flash-preview", "gemini-3.5-flash-lite"];
+   // --- MOTOR DE DESCUBRIMIENTO DINÁMICO DE MODELOS Y LLAMADA GEMINI (BLINDADO) ---
+async function getActiveGeminiModels(apiKey) {
+  const fallbackList = ["gemini-3.5-flash-lite", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-2.0-flash"];
+  try {
+     const dom = ["generativelanguage", "googleapis", "com"].join(".");
+    const baseGoogle = "https://" + dom + "/v1beta/models";
+    const res = await fetch(baseGoogle + "?key=" + apiKey);
+    if (!res.ok) return fallbackList;
+    const data = await res.json();
+    if (!data.models) return fallbackList;
+
+    const validModels = data.models
+      .map(m => (m.name || "").replace(/^models\//, ""))
+      .filter((name, idx) => {
+        const supported = data.models[idx].supportedGenerationMethods || [];
+        return supported.includes("generateContent") &&
+               !name.includes("gemini-2.5-flash") &&
+               !name.includes("embedding") &&
+               !name.includes("vision") &&
+               !name.includes("aqa");
+      });
+
+    // Ordena poniendo los mejores y vigentes primero
+    const priority = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-2.0-flash"];
+    const sorted = [
+      ...priority.filter(p => validModels.some(v => v.includes(p))),
+      ...validModels.filter(v => !priority.some(p => v.includes(p)))
+    ];
+    return sorted.length > 0 ? [...new Set(sorted)] : fallbackList;
+  } catch (e) {
+    return fallbackList;
+  }
+}
+
+async function callGeminiWithFallback(apiKey, fullPrompt) {
+  const models = await getActiveGeminiModels(apiKey);
+  let lastErr = "";
+  for (const m of models) {
+    const cleanModel = m.replace(/^models\//, "");
+     const dom = ["generativelanguage", "googleapis", "com"].join(".");
+    const baseGoogle = "https://" + dom + "/v1beta/models/";
+    const endpoint = baseGoogle + cleanModel + ":generateContent?key=" + apiKey;
+  
+    // Reintenta hasta 3 veces si Google responde 503 (servidor saturado) o 429
+    for (let intento = 1; intento <= 3; intento++) {
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-        if (!res.ok) return fallbackList;
-        const data = await res.json();
-        if (!data.models) return fallbackList;
-
-        const validModels = data.models
-          .filter(m => {
-            const name = m.name || "";
-            const supported = m.supportedGenerationMethods || [];
-            const isGen = supported.includes("generateContent");
-            const lower = name.toLowerCase();
-            const excluded = lower.includes("embedding") || lower.includes("vision") || lower.includes("tts") || lower.includes("image") || lower.includes("robotics");
-            return isGen && lower.includes("gemini") && !excluded;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: fullPrompt }] }],
+            generationConfig: { maxOutputTokens: 65536, temperature: 0.3 }
           })
-          .map(m => m.name.replace("models/", ""));
-
-        if (!validModels.length) return fallbackList;
-
-        // Ordenar: Priorizar "pro", luego "flash" más recientes (mayor versión)
-        validModels.sort((a, b) => {
-          const aLower = a.toLowerCase();
-          const bLower = b.toLowerCase();
-          const aIsPro = aLower.includes("pro") ? 1 : 0;
-          const bIsPro = bLower.includes("pro") ? 1 : 0;
-          if (aIsPro !== bIsPro) return bIsPro - aIsPro;
-
-          // Extraer número de versión aproximado para ordenar descendente
-          const getVersionNum = (str) => {
-            const match = str.match(/[\d.]+/);
-            return match ? parseFloat(match[0]) : 0;
-          };
-          return getVersionNum(b) - getVersionNum(a);
         });
 
-        // Asegurar respaldos si no están
-        fallbackList.forEach(fb => {
-          if (!validModels.includes(fb)) validModels.push(fb);
-        });
-
-        return validModels;
-      } catch (e) {
-        return fallbackList;
-      }
-    }
-
-    async function callGeminiWithAutoDiscovery(fullPrompt, apiKey) {
-      const models = await getActiveGeminiModels(apiKey);
-      let lastErr = null;
-
-      for (const m of models) {
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey}`;
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: fullPrompt }] }]
-            })
-          });
-          const data = await res.json();
-          if (data.error) {
-            lastErr = data.error.message;
-            continue; // Salto automático y en silencio al siguiente modelo
+        const data = await res.json();
+        if (data.error) {
+          lastErr = `[${cleanModel}] ${data.error.message}`;
+          if ((res.status === 503 || res.status === 429) && intento < 3) {
+            await new Promise(r => setTimeout(r, 3500));
+            continue;
           }
-          if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-            return data.candidates[0].content.parts[0].text;
-          }
-        } catch (err) {
-          lastErr = err.message;
+          break; // Pasa al siguiente modelo activo si no es temporal
+        }
+
+        if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+          return data.candidates[0].content.parts[0].text;
+        }
+      } catch (err) {
+        lastErr = `[${cleanModel}] ${err.message}`;
+        if (intento < 3) {
+          await new Promise(r => setTimeout(r, 3000));
           continue;
         }
       }
-      throw new Error(lastErr || "Todos los modelos de Gemini fallaron o no están disponibles.");
     }
+  }
+  throw new Error(lastErr || "Todos los modelos de Gemini fallaron o no están disponibles.");
+}
 
     async function sendPrompt(customPrompt = null, isAutoFix = false) {
       const apiKey = localStorage.getItem("lg_gemini_key");
