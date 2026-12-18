@@ -32,6 +32,8 @@
     <div class="flex items-center gap-2">
       <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
       <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
+      <button onclick="document.getElementById('local-file-input').click()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-700 hover:bg-violet-600 text-white flex items-center gap-1">📂 Abrir PC</button>
+      <input type="file" id="local-file-input" accept=".html,.py,.txt" class="hidden" onchange="handleLocalFile(event)">
       <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
       <button onclick="undoVersion()" id="btn-undo" title="Deshacer última modificación" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">↩ Deshacer</button>
       <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
@@ -133,6 +135,30 @@
 
     let loadedRepo = "";
     let loadedGhPath = "";
+
+    function handleLocalFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const content = e.target.result;
+        if (file.name.endsWith('.py')) {
+          document.getElementById('project-mode').value = 'python';
+          changeMode();
+          codeHistory.push(currentCode);
+          if (codeHistory.length > 30) codeHistory.shift();
+          currentCode = content;
+          editor.value = content;
+          setView('code');
+          addMsg(`📂 Archivo Python "${file.name}" cargado en el editor.`);
+        } else {
+          renderApp(content);
+          addMsg(`📂 Archivo "${file.name}" cargado con éxito en la vista previa.`);
+        }
+        event.target.value = ''; // Reset input
+      };
+      reader.readAsText(file);
+    }
 
     function renderApp(code, saveToHistory = true) {
       if (!code || !code.includes('</html>')) return;
@@ -304,7 +330,7 @@ Devuelve ÚNICAMENTE el código Python (.py) completo y funcional. No incluyas b
       } else if (mode === "game3d") {
         systemInstruction = `Eres un arquitecto y desarrollador experto en videojuegos 3D y 2D con Three.js y Monetización Mobile con Capacitor AdMob. 
 REGLAS DE ORO OBLIGATORIAS E INVIOLABLES DE JUEGO:
-1. PRESERVACIÓN TOTAL: Conserva intactas todas las funciones, URLs, pasarelas y botones previos que ya funcionan; prohibido dejar variables en undefined o romper piezas existentes.
+1. PRESERVACIÓN TOTAL: Conserva intactas todas las funciones, URLs, pasarelas y botones previos que ya funcionan; prohibido dejar variables in undefined o romper piezas existentes.
 2. CUMPLIMIENTO AL 100%: Ejecuta cada punto del mandato del usuario al pie de la letra.
 3. AUTO-AUDITORÍA: Verifica antes de entregar que todas las etiquetas HTML y llaves JS estén cerradas, que ningún enlace sea undefined.
 4. OPTIMIZACIÓN EXTREMA PARA CELULARES GAMA BAJA: Configura el renderizador de Three.js con powerPreference: 'low-power', desactiva totalmente las sombras (castShadow = false, receiveShadow = false en luces y mallas), usa niebla atmosférica suave de alto rendimiento (THREE.FogExp2) y luz cálida visible ambiental y direccional optimizada para un framerate fluido en cualquier teléfono.
