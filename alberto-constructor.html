@@ -38,8 +38,10 @@
       </select>
       <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
       <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
-      <button onclick="document.getElementById('local-file-input').click()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-700 hover:bg-violet-600 text-white flex items-center gap-1">📂 Abrir PC</button>
-      <input type="file" id="local-file-input" accept=".html,.py,.txt" class="hidden" onchange="handleLocalFile(event)">
+      
+      <!-- BOTÓN GUARDAR EN PC (CONDICIONAL) -->
+      <button onclick="saveLocalDirectoryFile()" id="btn-save-local-dir" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-1">💾 Guardar en PC</button>
+
       <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
       <button onclick="undoVersion()" id="btn-undo" title="Deshacer última modificación" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">↩ Deshacer</button>
       <button onclick="clearAutosave()" id="btn-new-project" title="Limpiar autoguardado y empezar proyecto nuevo" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">🗑️ Nuevo</button>
@@ -68,7 +70,7 @@
       <div class="p-3 border-t border-slate-800 bg-slate-900 space-y-2">
         <textarea id="prompt-input" rows="2" placeholder="Ej: Crea una calculadora gamer con historial..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 resize-none"></textarea>
         <button onclick="sendPrompt()" id="send-btn" class="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 font-semibold text-sm text-white shadow">Generar / Modificar</button>
-        <!-- Nuevos botones de Auditoría y Parche Quirúrgico -->
+        <!-- Botones de Auditoría y Parche Quirúrgico -->
         <div class="grid grid-cols-2 gap-2">
           <button onclick="auditProject()" id="audit-btn" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-cyan-300 flex items-center justify-center gap-1 shadow">🕵️ Auditar</button>
           <button onclick="quickPatchPrompt()" id="patch-btn" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-emerald-300 flex items-center justify-center gap-1 shadow">🩹 Parche Rápido</button>
@@ -91,6 +93,9 @@
       </div>
     </section>
   </main>
+
+  <!-- Input oculto para abrir archivo local suelto si se requiere -->
+  <input type="file" id="local-file-input" accept=".html,.py,.txt" class="hidden" onchange="handleLocalFile(event)">
 
   <!-- Modal Configuración -->
   <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
@@ -159,6 +164,96 @@
     let loadedGhPath = "";
     let lastSearchIndex = 0;
     let lastAuditPatchData = "";
+    
+    // Variables para File System Access API (Carpeta Local PC)
+    let currentFileHandle = null;
+
+    async function openLocalDirectory() {
+      if (!window.showDirectoryPicker) {
+        alert("Tu navegador no soporta la API de Directorios Locales (showDirectoryPicker). Usa Google Chrome, Edge u Opera.");
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker();
+        const modal = document.getElementById("github-modal");
+        const title = document.getElementById("gh-modal-title");
+        const body = document.getElementById("gh-modal-body");
+
+        title.textContent = `Archivos en Carpeta Local`;
+        body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Leyendo directorio...</p>`;
+        modal.classList.remove("hidden");
+
+        const filesArray = [];
+        for await (const entry of dirHandle.values()) {
+          if (entry.kind === 'file') {
+            const name = entry.name.toLowerCase();
+            if (name.endsWith('.html') || name.endsWith('.js') || name.endsWith('.py') || name.endsWith('.gd') || name.endsWith('.txt')) {
+              filesArray.push(entry);
+            }
+          }
+        }
+
+        if (filesArray.length === 0) {
+          body.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No se encontraron archivos compatibles (.html, .js, .py, .gd, .txt) en la carpeta.</p>`;
+          return;
+        }
+
+        body.innerHTML = "";
+        for (const fileHandle of filesArray) {
+          const btn = document.createElement("button");
+          btn.className = "w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-indigo-500 transition flex items-center justify-between group";
+          btn.innerHTML = `
+            <div class="font-mono text-xs font-semibold text-white group-hover:text-indigo-400 flex items-center gap-2">
+              📄 ${fileHandle.name}
+            </div>
+            <span class="text-xs text-indigo-400 font-semibold opacity-0 group-hover:opacity-100 transition">Cargar archivo &rarr;</span>
+          `;
+          btn.onclick = async () => {
+            currentFileHandle = fileHandle;
+            const fileData = await fileHandle.getFile();
+            const content = await fileData.text();
+            
+            closeGitHubModal();
+            
+            if (fileHandle.name.endsWith('.py') || fileHandle.name.endsWith('.gd')) {
+              document.getElementById('project-mode').value = fileHandle.name.endsWith('.py') ? 'python' : 'web';
+              changeMode();
+              codeHistory.push(currentCode);
+              if (codeHistory.length > 30) codeHistory.shift();
+              currentCode = content;
+              editor.value = content;
+              localStorage.setItem("lg_autosave_code", content);
+              setView('code');
+            } else {
+              renderApp(content);
+            }
+
+            document.getElementById("btn-save-local-dir").classList.remove("hidden");
+            addMsg(`📁 Archivo local "${fileHandle.name}" cargado con éxito. Ya puedes usar '💾 Guardar en PC'.`);
+          };
+          body.appendChild(btn);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          addMsg("Error al abrir la carpeta local: " + err.message);
+        }
+      }
+    }
+
+    async function saveLocalDirectoryFile() {
+      if (!currentFileHandle) {
+        alert("No hay ningún archivo local abierto desde una carpeta para guardar.");
+        return;
+      }
+      try {
+        const writable = await currentFileHandle.createWritable();
+        await writable.write(currentCode);
+        await writable.close();
+        addMsg(`💾 Archivo local "${currentFileHandle.name}" actualizado y guardado en tu PC con éxito.`);
+      } catch (err) {
+        addMsg("Error al guardar archivo en PC: " + err.message);
+      }
+    }
 
     function searchInCode() {
       const query = document.getElementById("code-search").value;
@@ -369,6 +464,9 @@ root.mainloop()`;
       const reader = new FileReader();
       reader.onload = function(e) {
         const content = e.target.result;
+        currentFileHandle = null;
+        document.getElementById("btn-save-local-dir").classList.add("hidden");
+
         if (file.name.endsWith('.py')) {
           document.getElementById('project-mode').value = 'python';
           changeMode();
@@ -429,6 +527,8 @@ root.mainloop()`;
       if (confirm("¿Estás seguro de limpiar el autoguardado y empezar un proyecto limpio?")) {
         localStorage.removeItem("lg_autosave_code");
         codeHistory = [];
+        currentFileHandle = null;
+        document.getElementById("btn-save-local-dir").classList.add("hidden");
         const cleanTpl = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -639,7 +739,7 @@ Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} 
       }
     }
 
-    // --- NUEVO SISTEMA DE AUDITORÍA Y PARCHE QUIRÚRGICO POR BLOQUES ---
+    // --- AUDITORÍA Y PARCHE QUIRÚRGICO MEJORADO ---
     async function auditProject() {
       const apiKey = localStorage.getItem("lg_gemini_key");
       if (!apiKey) { openSettings(); return; }
@@ -665,7 +765,6 @@ No devuelvas todo el HTML, solo los bloques específicos con <<<BUSCAR>>> y <<<R
         const responseText = await callGeminiWithFallback(apiKey, fullPrompt);
         lastAuditPatchData = responseText;
 
-        // Separar texto explicativo de los bloques de parche
         const cleanText = responseText.replace(/<<<BUSCAR>>>[\s\S]*?<<<REEMPLAZAR>>>[\s\S]*?<<<FIN>>>/g, "").trim();
 
         const htmlCard = `
@@ -698,14 +797,35 @@ No devuelvas todo el HTML, solo los bloques específicos con <<<BUSCAR>>> y <<<R
       lastAuditPatchData = "";
     }
 
-    async function quickPatchPrompt() {
-      const apiKey = localStorage.getItem("lg_gemini_key");
-      if (!apiKey) { openSettings(); return; }
+    // NUEVA FUNCIONALIDAD DE PARCHE RÁPIDO INTERACTIVO (BURBUJA DE DECISIÓN)
+    function quickPatchPrompt() {
+      const decisionHtml = `
+        <div class="space-y-2">
+          <div class="font-semibold text-cyan-300">🩹 Opciones de Parche Rápido</div>
+          <p class="text-xs text-slate-300">¿Cómo deseas aplicar el cambio?</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button onclick="openLocalDirectoryForPatch()" class="w-full text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-white flex items-center gap-2 transition">
+              📂 <span>Elegir archivo en mi PC (y parcharlo)</span>
+            </button>
+            <button onclick="executeDirectQuickPatch()" class="w-full text-left px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-2 transition">
+              ⚡ <span>Parchar código actual (del chat)</span>
+            </button>
+          </div>
+        </div>
+      `;
+      addMsg("", false, decisionHtml);
+    }
 
+    async function openLocalDirectoryForPatch() {
+      addMsg("Abriendo explorador de archivos locales para parchear...");
+      await openLocalDirectory();
+    }
+
+    async function executeDirectQuickPatch() {
       const input = document.getElementById("prompt-input");
       const prompt = input.value.trim();
       if (!prompt) {
-        alert("Escribe en el cuadro de chat qué pequeño cambio o adición quieres hacer (ej: 'añade un botón de limpiar historial').");
+        alert("Escribe primero en el cuadro de chat qué modificación deseas hacer antes de pulsar Parchar código actual.");
         input.focus();
         return;
       }
