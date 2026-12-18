@@ -30,6 +30,12 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <select id="template-select" onchange="loadTemplate()" class="bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+        <option value="" disabled selected>⚡ Plantillas</option>
+        <option value="web">1) App Web Moderna</option>
+        <option value="game3d">2) Base Juego 3D</option>
+        <option value="python">3) Programa Python GUI</option>
+      </select>
       <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700">Configurar API</button>
       <button onclick="loadFromGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-700 hover:bg-cyan-600 text-white">Cargar GitHub</button>
       <button onclick="document.getElementById('local-file-input').click()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-700 hover:bg-violet-600 text-white flex items-center gap-1">📂 Abrir PC</button>
@@ -135,6 +141,176 @@
 
     let loadedRepo = "";
     let loadedGhPath = "";
+
+    function loadTemplate() {
+      const select = document.getElementById("template-select");
+      const val = select.value;
+      if (!val) return;
+
+      if (val === "web") {
+        document.getElementById("project-mode").value = "web";
+        changeMode();
+        const tpl = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="${URL_TW}"><\/script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col p-6 font-sans">
+  <header class="flex justify-between items-center mb-8 border-b border-slate-800 pb-4">
+    <h1 class="text-2xl font-bold text-cyan-400">App Web Moderna</h1>
+    <button class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow">Acción</button>
+  </header>
+  <main class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
+      <h3 class="font-bold text-lg text-white mb-2">Tarjeta 1</h3>
+      <p class="text-slate-400 text-sm">Panel oscuro interactivo con Tailwind CSS integrado.</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
+      <h3 class="font-bold text-lg text-white mb-2">Tarjeta 2</h3>
+      <p class="text-slate-400 text-sm">Diseño responsivo listo para cualquier dispositivo.</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
+      <h3 class="font-bold text-lg text-white mb-2">Tarjeta 3</h3>
+      <p class="text-slate-400 text-sm">Modifica o añade componentes en vivo desde el chat.</p>
+    </div>
+  </main>
+</body>
+</html>`;
+        renderApp(tpl);
+        addMsg("⚡ Plantilla 'App Web Moderna' cargada.");
+      } else if (val === "game3d") {
+        document.getElementById("project-mode").value = "game3d";
+        changeMode();
+        const tpl = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="${URL_TW}"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
+</head>
+<body class="bg-slate-950 text-white h-screen overflow-hidden flex flex-col">
+  <div id="canvas-container" class="flex-1 w-full relative"></div>
+  <div class="absolute top-4 left-4 bg-slate-900/80 border border-slate-700 p-3 rounded-xl text-xs space-y-1 backdrop-blur">
+    <div class="font-bold text-cyan-400">🎮 Base Juego 3D Gama Baja</div>
+    <div>• WASD / Flechas: Mover</div>
+    <div>• Ratón / Táctil: Girar cámara</div>
+    <div>• Mando PS5/Xbox soportado</div>
+  </div>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0f1d);
+    scene.fog = new THREE.FogExp2(0x0a0f1d, 0.05);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffeedd, 0.8);
+    dirLight.position.set(5, 10, 5);
+    scene.add(dirLight);
+
+    const floorGeo = new THREE.PlaneGeometry(50, 50);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const cubeGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+    const cubeMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.4 });
+    const cube = new THREE.Mesh(cubeGeo, cubeMat);
+    cube.position.y = 0.75;
+    scene.add(cube);
+
+    let moveX = 0, moveZ = 0;
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    window.addEventListener('message', e => {
+      if (e.data && e.data.type === 'LG_GAMEPAD_STATE') {
+        const axes = e.data.axes;
+        if (axes && axes.length >= 2) {
+          moveX = Math.abs(axes[0]) > 0.15 ? axes[0] : 0;
+          moveZ = Math.abs(axes[1]) > 0.15 ? axes[1] : 0;
+        }
+      }
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      cube.rotation.x += 0.01;
+      cube.rotation.y += 0.01;
+
+      if (keys['w'] || keys['arrowup']) camera.position.z -= 0.1;
+      if (keys['s'] || keys['arrowdown']) camera.position.z += 0.1;
+      if (keys['a'] || keys['arrowleft']) camera.position.x -= 0.1;
+      if (keys['d'] || keys['arrowright']) camera.position.x += 0.1;
+
+      camera.position.x += moveX * 0.1;
+      camera.position.z += moveZ * 0.1;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  <\/script>
+</body>
+</html>`;
+        renderApp(tpl);
+        addMsg("⚡ Plantilla 'Base Juego 3D' cargada.");
+      } else if (val === "python") {
+        document.getElementById("project-mode").value = "python";
+        changeMode();
+        const tpl = `import tkinter as tk
+from tkinter import messagebox
+
+def saludar():
+    nombre = entrada.get().strip()
+    if nombre:
+        messagebox.showinfo("Saludo", f"¡Hola, {nombre}! Bienvenido a tu programa Python.")
+    else:
+        messagebox.showwarning("Advertencia", "Por favor, escribe tu nombre.")
+
+root = tk.Tk()
+root.title("LG Studio — Programa Python GUI")
+root.geometry("400x250")
+root.config(bg="#0f172a")
+
+titulo = tk.Label(root, text="Ventana Interactiva Tkinter", font=("Arial", 14, "bold"), fg="#38bdf8", bg="#0f172a")
+titulo.pack(pady=20)
+
+lbl = tk.Label(root, text="Introduce tu nombre:", fg="#cbd5e1", bg="#0f172a", font=("Arial", 10))
+lbl.pack(pady=5)
+
+entrada = tk.Entry(root, font=("Arial", 11), bg="#1e293b", fg="white", insertbackground="white")
+entrada.pack(pady=5, ipadx=10, ipady=3)
+
+btn = tk.Button(root, text="Saludar", command=saludar, bg="#4f46e5", fg="white", font=("Arial", 10, "bold"), relief="flat", padx=15, pady=5)
+btn.pack(pady=15)
+
+root.mainloop()`;
+        codeHistory.push(currentCode);
+        if (codeHistory.length > 30) codeHistory.shift();
+        currentCode = tpl;
+        editor.value = tpl;
+        setView("code");
+        addMsg("⚡ Plantilla 'Programa Python GUI' cargada en el editor. Pulsa 'Descargar .PY' arriba.");
+      }
+      select.value = "";
+    }
 
     function handleLocalFile(event) {
       const file = event.target.files[0];
