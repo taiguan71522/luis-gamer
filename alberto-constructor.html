@@ -64,7 +64,7 @@
 
     <!-- Panel Derecho: Vista Previa & Editor -->
     <section class="flex-1 bg-slate-950 flex items-center justify-center p-2 md:p-4 overflow-hidden relative">
-      <iframe id="preview-frame" class="w-full h-full bg-white rounded-xl shadow-2xl border border-slate-800 transition-all duration-300"></iframe>
+      <iframe id="preview-frame" allow="gamepad *; microphone *; camera *; fullscreen *; autoplay *" class="w-full h-full bg-white rounded-xl shadow-2xl border border-slate-800 transition-all duration-300"></iframe>
       <textarea id="code-editor" oninput="updateFromEditor()" class="hidden w-full h-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 rounded-xl border border-slate-800 focus:outline-none resize-none"></textarea>
     </section>
   </main>
@@ -311,7 +311,7 @@ El juego debe ser totalmente jugable e incluir:
 1) Escena 3D iluminada con Three.js (luces ambiental y direccional, sombras, terreno, niebla).
 2) Jugador controlable en 1ª o 3ª persona.
 3) Enemigos con inteligencia/movimiento básico, detección de colisiones, sistema de vida, daño y puntuación HUD.
-4) Controles adaptativos completos: Teclado (WASD/Flechas + Espacio) para PC, y Joystick táctil virtual + botón de acción flotante para móvil.
+4) Controles adaptativos completos: Teclado (WASD/Flechas + Espacio) para PC, Joystick táctil virtual + botón de acción flotante para móvil, y soporte para Gamepad PS5/Xbox escuchando mensajes postMessage con type 'LG_GAMEPAD_STATE'.
 5) Puente Capacitor AdMob (objeto global window.AdMobBridge) con:
    - Espacio/contenedor de Banner publicitario inferior en pantalla.
    - Disparo de anuncio Intersticial (window.AdMobBridge.showInterstitial()) activado máximo 1 vez por sesión usando sessionStorage.`;
@@ -665,6 +665,39 @@ Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} 
     }
 
     renderApp(currentCode, false);
+  </script>
+
+  <!-- Puente Universal de Mando PS5/Xbox -->
+  <script>
+    (function initUniversalGamepadBridge() {
+      function updateGamepadState() {
+        const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+        let activeGamepad = null;
+
+        for (let i = 0; i < gamepads.length; i++) {
+          if (gamepads[i] && gamepads[i].connected) {
+            activeGamepad = gamepads[i];
+            break;
+          }
+        }
+
+        if (activeGamepad && iframe && iframe.contentWindow) {
+          const state = {
+            type: 'LG_GAMEPAD_STATE',
+            id: activeGamepad.id,
+            index: activeGamepad.index,
+            axes: Array.from(activeGamepad.axes || []),
+            buttons: (activeGamepad.buttons || []).map(b => ({
+              pressed: b.pressed,
+              value: b.value
+            }))
+          };
+          iframe.contentWindow.postMessage(state, '*');
+        }
+        requestAnimationFrame(updateGamepadState);
+      }
+      requestAnimationFrame(updateGamepadState);
+    })();
   </script>
 </body>
 </html>
