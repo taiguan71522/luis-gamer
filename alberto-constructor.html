@@ -135,6 +135,7 @@
     let loadedGhPath = "";
 
     function renderApp(code, saveToHistory = true) {
+      if (!code || !code.includes('</html>')) return;
       if (saveToHistory && currentCode && currentCode !== code) {
         codeHistory.push(currentCode);
         if (codeHistory.length > 30) codeHistory.shift();
@@ -193,7 +194,7 @@
 
    // --- MOTOR DE DESCUBRIMIENTO DINÁMICO DE MODELOS Y LLAMADA GEMINI (BLINDADO) ---
 async function getActiveGeminiModels(apiKey) {
-  const fallbackList = ["gemini-3.5-flash-lite", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-2.0-flash"];
+  const fallbackList = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
   try {
      const dom = ["generativelanguage", "googleapis", "com"].join(".");
     const baseGoogle = "https://" + dom + "/v1beta/models";
@@ -214,7 +215,7 @@ async function getActiveGeminiModels(apiKey) {
       });
 
     // Ordena poniendo los mejores y vigentes primero
-    const priority = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-2.0-flash"];
+    const priority = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
     const sorted = [
       ...priority.filter(p => validModels.some(v => v.includes(p))),
       ...validModels.filter(v => !priority.some(p => v.includes(p)))
