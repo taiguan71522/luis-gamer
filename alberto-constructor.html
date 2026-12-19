@@ -941,7 +941,7 @@ No devuelvas HTML completo, únicamente los bloques <<<BUSCAR>>> ... <<<REEMPLAZ
 
       if (token) headers.Authorization = `token ${token}`;
 
-      const userRes = await fetch("https://api.github.com/user", { headers, cache: "no-store" });
+      const userRes = await fetch("https://api.github.com/user", { headers });
      
       if (!userRes.ok) throw new Error("No se pudo autenticar con GitHub. Comprueba tu token en Configurar API.");
       const userData = await userRes.json();
@@ -1124,7 +1124,7 @@ No devuelvas HTML completo, únicamente los bloques <<<BUSCAR>>> ... <<<REEMPLAZ
       const pathInput = document.getElementById("pub-file-path").value.trim() || "index.html";
 
       let targetRepo = selectVal;
-      const headers = { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json", cache: "no-store" };
+      const headers = { Authorization: `token ${token}`, "Content-Type": "application/json", Accept: "application/vnd.github.v3+json" };
 
       closeGitHubModal();
       addMsg("Preparando publicación en GitHub...");
