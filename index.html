@@ -44,7 +44,7 @@
 
       <button onclick="downloadZip()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white">ZIP + PWA</button>
       <button onclick="undoVersion()" id="btn-undo" title="Deshacer última modificación" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">↩ Deshacer</button>
-      <button onclick="clearAutosave()" id="btn-new-project" title="Limpiar autoguardado y empezar proyecto nuevo" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">🗑️ Nuevo</button>
+      <button onclick="clearAutosave()" id="btn-new-project" title="Limpiar y empezar proyecto nuevo" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">🗑️ Nuevo</button>
       <button onclick="publishGitHub()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Publicar</button>
     </div>
   </header>
@@ -222,7 +222,6 @@
               if (codeHistory.length > 30) codeHistory.shift();
               currentCode = content;
               editor.value = content;
-              localStorage.setItem("lg_autosave_code", content);
               setView('code');
             } else {
               renderApp(content);
@@ -451,7 +450,6 @@ root.mainloop()`;
         if (codeHistory.length > 30) codeHistory.shift();
         currentCode = tpl;
         editor.value = tpl;
-        localStorage.setItem("lg_autosave_code", tpl);
         setView("code");
         addMsg("⚡ Plantilla 'Programa Python GUI' cargada en el editor. Pulsa 'Descargar .PY' arriba.");
       }
@@ -474,7 +472,6 @@ root.mainloop()`;
           if (codeHistory.length > 30) codeHistory.shift();
           currentCode = content;
           editor.value = content;
-          localStorage.setItem("lg_autosave_code", content);
           setView('code');
           addMsg(`📂 Archivo Python "${file.name}" cargado en el editor.`);
         } else {
@@ -487,14 +484,32 @@ root.mainloop()`;
     }
 
     function renderApp(code, saveToHistory = true) {
-      if (!code || !code.includes('</html>')) return;
+      if (!code) return;
+
+      if (code.includes('LG Studio IA') || code.includes('id="preview-frame"')) {
+        iframe.srcdoc = `<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <script src="${URL_TW}"><\/script>
+</head>
+<body class="bg-slate-950 text-slate-200 h-screen flex items-center justify-center p-6 text-center font-sans">
+  <div class="max-w-md space-y-3 p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl">
+    <div class="text-3xl">🛡️</div>
+    <h2 class="text-lg font-bold text-cyan-400">Modo Edición del Sistema Activo</h2>
+    <p class="text-xs text-slate-400">Vista previa cerrada para evitar ventanas múltiples en bucle. Puedes editar el código fuente desde la pestaña <b>Código</b>.</p>
+  </div>
+</body>
+</html>`;
+        return;
+      }
+
       if (saveToHistory && currentCode && currentCode !== code) {
         codeHistory.push(currentCode);
         if (codeHistory.length > 30) codeHistory.shift();
       }
       currentCode = code;
       editor.value = code;
-      localStorage.setItem("lg_autosave_code", code);
       document.getElementById("error-banner").classList.add("hidden");
       const errorCatcher = `<script>
         window.onerror = function(msg, url, line) {
@@ -512,7 +527,6 @@ root.mainloop()`;
       const previousCode = codeHistory.pop();
       currentCode = previousCode;
       editor.value = previousCode;
-      localStorage.setItem("lg_autosave_code", previousCode);
       document.getElementById("error-banner").classList.add("hidden");
       const errorCatcher = `<script>
         window.onerror = function(msg, url, line) {
@@ -524,8 +538,7 @@ root.mainloop()`;
     }
 
     function clearAutosave() {
-      if (confirm("¿Estás seguro de limpiar el autoguardado y empezar un proyecto limpio?")) {
-        localStorage.removeItem("lg_autosave_code");
+      if (confirm("¿Estás seguro de limpiar y empezar un proyecto nuevo?")) {
         codeHistory = [];
         currentFileHandle = null;
         document.getElementById("btn-save-local-dir").classList.add("hidden");
@@ -544,7 +557,7 @@ root.mainloop()`;
 </body>
 </html>`;
         renderApp(cleanTpl, false);
-        addMsg("🗑️ Autoguardado limpiado. Proyecto nuevo iniciado.");
+        addMsg("🗑️ Proyecto nuevo iniciado.");
       }
     }
 
@@ -722,7 +735,6 @@ Devuelve ÚNICAMENTE el código HTML completo (con Tailwind CSS desde ${URL_TW} 
           if (codeHistory.length > 30) codeHistory.shift();
           currentCode = generated;
           editor.value = generated;
-          localStorage.setItem("lg_autosave_code", generated);
           setView("code");
           addMsg("¡Programa Python listo! Pulsa 'Descargar .PY' arriba.");
         } else {
@@ -850,6 +862,7 @@ No devuelvas HTML completo, únicamente los bloques <<<BUSCAR>>> ... <<<REEMPLAZ
       const fullPrompt = `${systemPrompt}\n\nCÓDIGO ACTUAL:\n${currentCode}\n\nCAMBIO SOLICITADO:\n${prompt}`;
 
       try {
+        const apiKey = localStorage.getItem("lg_gemini_key");
         const responseText = await callGeminiWithFallback(apiKey, fullPrompt);
         executeBlockPatch(responseText);
       } catch (err) {
@@ -914,7 +927,6 @@ No devuelvas HTML completo, únicamente los bloques <<<BUSCAR>>> ... <<<REEMPLAZ
         if (codeHistory.length > 30) codeHistory.shift();
       }
       currentCode = editor.value;
-      localStorage.setItem("lg_autosave_code", currentCode);
       iframe.srcdoc = currentCode;
     }
 
@@ -1197,13 +1209,8 @@ No devuelvas HTML completo, únicamente los bloques <<<BUSCAR>>> ... <<<REEMPLAZ
       a.click();
     }
 
-    const savedAutosave = localStorage.getItem("lg_autosave_code");
-    if (savedAutosave) {
-      renderApp(savedAutosave, false);
-      addMsg("📂 Proyecto restaurado automáticamente desde el almacenamiento local.");
-    } else {
-      renderApp(currentCode, false);
-    }
+    // Inicialización limpia obligatoria sin autoguardado previo
+    renderApp(currentCode, false);
   </script>
 
   <!-- Puente Universal de Mando PS5/Xbox -->
