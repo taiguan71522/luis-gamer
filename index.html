@@ -1,20 +1,36 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LG Studio IA — Constructor Web & Apps</title>
+  <script>
+    document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.' + 'com"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="https://' + 'cdnjs.' + 'cloudflare.' + 'com/ajax/libs/jszip/3.10.1/jszip.min.js"></scr' + 'ipt>');
+  </script>
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center justify-center p-6 font-sans">
-  <div class="text-center space-y-4">
-    <!-- Trébol de 5 hojas rojo brillante -->
-    <div class="inline-block animate-pulse">
-      <svg class="w-20 h-20 mx-auto text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.8)]" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2C10.5 2 9.5 3.5 10 5C8.5 4.5 7 5.5 7 7C5.5 7 4.5 8.5 5 10C3.5 10.5 3.5 12.5 5 13C4.5 14.5 5.5 16 7 16C7 17.5 8.5 18.5 10 18C9.5 19.5 10.5 21 12 21C13.5 21 14.5 19.5 14 18C15.5 18.5 17 17.5 17 16C18.5 16 19.5 14.5 19 13C20.5 12.5 20.5 10.5 19 10C19.5 8.5 18.5 7 17 7C17 5.5 15.5 4.5 14 5C14.5 3.5 13.5 2 12 2M12 11A1 1 0 0113 12A1 1 0 0112 13A1 1 0 0111 12A1 1 0 0112 11Z"/>
-      </svg>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+
+  <!-- Barra Superior -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold text-white shadow">LG</div>
+      <span class="font-bold text-base tracking-tight">LG Studio <span class="text-cyan-400">IA</span></span>
     </div>
-    <h1 class="text-3xl font-bold text-red-500 tracking-wider">LISTO PARA CONSTRUIR</h1>
-    <p class="text-slate-400 text-sm">Entorno limpio inicializado correctamente.</p>
-  </div>
-</body>
-</html>
+    <div class="flex items-center gap-2">
+      <select id="project-mode" onchange="changeMode()" class="bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+        <option value="web">🌐 Web / App Móvil</option>
+        <option value="game3d">🎮 Motor Juego 3D + AdMob</option>
+        <option value="python">💻 Programa PC (.PY / .EXE)</option>
+      </select>
+      <button onclick="setView('desktop')" id="btn-desktop" class="px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white">PC</button>
+      <button onclick="setView('mobile')" id="btn-mobile" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Móvil</button>
+      <button onclick="setView('code')" id="btn-code" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Código</button>
+      <button onclick="downloadPy()" id="btn-dl-py" class="hidden px-2.5 py-1.5 rounded text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white">Descargar .PY</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <select id="template-select" onchange="loadTemplate()" class="bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+        <option value="" disabled selected>⚡ Plantillas</option>
+        <option value="web">1) App Web Moderna</option>
+        <option value="game3d">2) Base Juego 3D</option>
