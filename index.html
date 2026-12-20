@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LG Studio IA — Constructor Web & Apps</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script>
     document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.' + 'com"></scr' + 'ipt>');
     document.write('<scr' + 'ipt src="https://' + 'cdnjs.' + 'cloudflare.' + 'com/ajax/libs/jszip/3.10.1/jszip.min.js"></scr' + 'ipt>');
@@ -377,87 +379,125 @@
     </div>
   </div>
 
-  <!-- MODAL DE ESTUDIO 3D MODO DIOS 100% AUTÓNOMO -->
+  <!-- MODAL DE ESTUDIO 3D MODO DIOS MEDIANO CENTRADO Y ORGANIZADO -->
   <div id="modal-constructor-3d" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-[9999]" onclick="if(event.target === this) closeConstructorModal()">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-7xl h-[94vh] shadow-2xl flex flex-col overflow-hidden relative">
+    <div class="bg-slate-900 border border-slate-700 w-[92vw] h-[88vh] max-w-[1400px] rounded-2xl shadow-2xl flex flex-col overflow-hidden relative">
       
-      <!-- Cabecera del Estudio -->
-      <div class="flex items-center justify-between border-b border-slate-800 px-6 py-3 bg-slate-950 shrink-0">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">🏗️</span>
-          <div>
-            <h2 class="text-sm font-bold text-white tracking-wide">Estudio 3D "Modo Dios" — Creador de Mundos Todo-en-Uno</h2>
-            <p class="text-[11px] text-slate-400">Buscador global en la nube, biblioteca permanente, IA avanzada, biomas y vida artificial</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="exportConstructorJson()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition">💾 Guardar Mundo (.json)</button>
-          <button onclick="document.getElementById('constructor-file-input').click()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition">📂 Cargar</button>
-          <button onclick="exportConstructorDxf()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 flex items-center gap-1.5 transition">📐 Exportar Plano (.dxf)</button>
-          <button onclick="exportConstructorGlbModel()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 flex items-center gap-1.5 transition">📦 Exportar 3D (.glb)</button>
-          <button onclick="applyConstructorMapToGame()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow transition">🚀 Poner Directo en mi Juego</button>
-          <button onclick="closeConstructorModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 transition ml-2">&times;</button>
-        </div>
-      </div>
-
-      <!-- Buscador y Fabricante Universal Arriba -->
-      <div class="px-6 py-3 bg-slate-950/80 border-b border-slate-800 flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
-        <div class="w-full flex-1 flex items-center gap-2">
-          <span class="text-xl">🌍</span>
-          <input id="god-universal-query" type="text" placeholder="¿Qué quieres crear o poner? (ej: ciudad, avión, barco, edificio abierto, caballo, policía, volcán, trampa...)" onkeydown="if(event.key==='Enter') searchGodUniversalModels()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500" />
-          <button onclick="searchGodUniversalModels()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition shadow">🔍 Buscar en Nube</button>
-          <button onclick="fabricateGodModelWithAi()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1 shrink-0 transition shadow">✨ Fabricar con IA Aquí</button>
+      <!-- Cabecera Completa Organizada -->
+      <div id="god-top-header" class="border-b border-slate-800 px-4 py-2 bg-slate-900 shrink-0 flex flex-wrap gap-2 items-center justify-between transition-all duration-300">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-lg">🏗️</span>
+          <h2 class="text-xs font-bold text-white tracking-wide">Estudio 3D "Modo Dios"</h2>
         </div>
         
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-slate-400">Iluminación:</span>
-          <select id="god-lighting-select" onchange="changeGodLighting()" class="bg-slate-900 border border-slate-700 text-cyan-300 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none">
+        <!-- Buscador y Acciones de IA -->
+        <div id="god-top-tools" class="flex-1 min-w-[220px] max-w-md relative flex items-center gap-1">
+          <input id="god-universal-query" type="text" placeholder="¿Qué quieres crear o poner? (ej: ciudad, volcán...)" oninput="handleGodSmartSearchInput()" onkeydown="if(event.key==='Enter') searchGodUniversalModels()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500 shadow-sm" />
+          <button onclick="searchGodUniversalModels()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">🔍 Buscar</button>
+          <button onclick="fabricateGodModelWithAi()" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0">✨ Fabricar IA</button>
+          
+          <div id="god-smart-suggestions" class="hidden absolute top-10 left-0 z-50 w-80 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-1 text-xs text-white">
+            <div class="flex justify-between items-center px-1 pb-1 mb-1 border-b border-slate-800 text-[10px] text-slate-400">
+              <span>Sugerencias Inteligentes</span>
+              <button onclick="document.getElementById('god-smart-suggestions').classList.add('hidden')" class="hover:text-white font-bold px-1">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones Superiores Completos -->
+        <div id="god-top-actions" class="flex items-center gap-1.5 flex-wrap shrink-0">
+          <select id="god-base-terrain-select" onchange="changeGodBaseTerrain()" class="bg-slate-950 border border-slate-700 text-cyan-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+            <option value="concreto">Base Concreto</option>
+            <option value="verde">Base Verde</option>
+            <option value="asfalto">Base Asfalto</option>
+            <option value="rocoso">Base Rocoso</option>
+            <option value="vacio">Base Vacío</option>
+          </select>
+          <select id="god-lighting-select" onchange="changeGodLighting()" class="bg-slate-950 border border-slate-700 text-cyan-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
             <option value="day">☀️ Día</option>
             <option value="sunset">🌅 Atardecer</option>
             <option value="night">🌙 Noche</option>
           </select>
+          <button onclick="importPreviewMapToConstructor()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-cyan-700 hover:bg-cyan-600 text-white" title="Traer del Juego Actual">📥 Traer Juego</button>
+          <button onclick="exportConstructorJson()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200" title="Guardar Mundo en JSON">💾 Guardar</button>
+          <button onclick="document.getElementById('constructor-file-input').click()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200" title="Cargar Plano">📂 Cargar</button>
+          <button onclick="exportConstructorDxf()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200" title="Exportar Plano DXF">📐 DXF</button>
+          <button onclick="exportConstructorGlbModel()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200" title="Exportar 3D GLB">📦 GLB</button>
+          <button onclick="applyConstructorMapToGame()" class="px-3 py-1.5 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow">🚀 Poner en Juego</button>
+          <button onclick="toggleGodCanvasMaximize()" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200" title="Pantalla Completa">⛶</button>
+          <button onclick="closeConstructorModal()" class="text-slate-400 hover:text-white text-base font-bold px-2.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 ml-1">&times;</button>
         </div>
       </div>
 
-      <!-- Barra de Biomas & Desastres Instantáneos (1 Clic) -->
-      <div class="flex items-center justify-between gap-2 px-6 py-2 bg-slate-950/50 border-b border-slate-800 text-xs shrink-0 overflow-x-auto">
-        <div class="flex items-center gap-1.5 py-0.5">
-          <span class="text-cyan-400 font-bold mr-1 shrink-0">⚡ Generador Instantáneo:</span>
-          <button onclick="generateGodBiom('city')" class="px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/40 font-semibold transition shrink-0">🏙️ Manzana de Ciudad</button>
-          <button onclick="generateGodBiom('ocean')" class="px-2.5 py-1 rounded bg-cyan-600/30 hover:bg-cyan-600 text-cyan-200 hover:text-white border border-cyan-500/40 font-semibold transition shrink-0">🌊 Mar con Olas</button>
-          <button onclick="generateGodBiom('mountain')" class="px-2.5 py-1 rounded bg-amber-600/30 hover:bg-amber-600 text-amber-200 hover:text-white border border-amber-500/40 font-semibold transition shrink-0">🏔️ Montañas Nevadas</button>
-          <button onclick="generateGodBiom('volcano')" class="px-2.5 py-1 rounded bg-red-600/30 hover:bg-red-600 text-red-200 hover:text-white border border-red-500/40 font-semibold transition shrink-0">🌋 Volcán con Lava</button>
-          <button onclick="generateGodBiom('disaster_tornado')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold transition shrink-0">🌪️ Tornado</button>
-          <button onclick="generateGodBiom('disaster_hurricane')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold transition shrink-0">🌀 Ciclón / Huracán</button>
-          <button onclick="generateGodBiom('disaster_blizzard')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold transition shrink-0">❄️ Ventisca de Nieve</button>
-        </div>
-      </div>
-
-      <!-- Contenido Principal del Estudio (Paleta lateral + Canvas 3D) -->
-      <div class="flex-1 flex overflow-hidden">
+      <!-- Contenido Principal del Estudio -->
+      <div class="flex-1 flex overflow-hidden bg-slate-950">
         
         <!-- Panel Izquierdo: Paleta de Elementos y IA -->
-        <div class="w-80 bg-slate-950/95 border-r border-slate-800 p-4 overflow-y-auto shrink-0 flex flex-col gap-4 text-xs text-slate-300">
+        <div id="god-left-panel" class="w-[280px] bg-slate-900 border-r border-slate-800 p-3 overflow-y-auto shrink-0 flex flex-col gap-3 text-xs text-slate-200 transition-all duration-300">
           
-          <!-- Pestañas de Paleta -->
-          <div class="grid grid-cols-4 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px]">
-            <button onclick="switchGodTab('build')" id="gtab-btn-build" class="py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition">🧱 Estruct.</button>
-            <button onclick="switchGodTab('life')" id="gtab-btn-life" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🧬 Vida IA</button>
-            <button onclick="switchGodTab('cloud')" id="gtab-btn-cloud" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">☁️ Nube</button>
-            <button onclick="switchGodTab('library')" id="gtab-btn-library" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">⭐ Mi Bibl.</button>
+          <div class="flex items-center justify-between pb-1 border-b border-slate-800">
+            <span class="font-bold text-indigo-400">🧱 Panel de Control</span>
+            <button onclick="toggleGodLeftPanel()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">◀️ Ocultar</button>
           </div>
 
-          <!-- Pestaña 1: Módulos Estructurales -->
+          <!-- Pestañas de Paleta -->
+          <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[10px]">
+            <button onclick="switchGodTab('build')" id="gtab-btn-build" class="py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition">🧱 Estruct.</button>
+            <button onclick="switchGodTab('life')" id="gtab-btn-life" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🧬 Vida</button>
+            <button onclick="switchGodTab('cloud')" id="gtab-btn-cloud" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">☁️ Nube</button>
+            <button onclick="switchGodTab('library')" id="gtab-btn-library" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">⭐ Bibl.</button>
+          </div>
+
+          <!-- Pestaña 1: Módulos Estructurales con Sub-variantes -->
           <div id="gtab-content-build" class="space-y-3">
-            <div class="font-bold text-cyan-400 text-xs border-b border-slate-800 pb-1">Módulos Abiertos y Urbanos</div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button onclick="addGodPiece('muro')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🧱 <span>Muro Concreto</span></button>
-              <button onclick="addGodPiece('suelo')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🟫 <span>Calle / Acera</span></button>
-              <button onclick="addGodPiece('edificio')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🏢 <span>Edificio Abierto</span></button>
-              <button onclick="addGodPiece('hospital')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🏥 <span>Hospital</span></button>
-              <button onclick="addGodPiece('escalera')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🪜 <span>Escalera</span></button>
-              <button onclick="addGodPiece('cristal')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5">🪟 <span>Cristalera</span></button>
-              <button onclick="addGodPiece('luzroja')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition flex items-center gap-1.5 sm:col-span-2">🚨 <span>Faro / Luz Neón</span></button>
+            <div class="font-bold text-indigo-400 text-xs border-b border-slate-800 pb-1">Módulos Constructivos con Variantes</div>
+            
+            <!-- Categoría Puertas -->
+            <div class="space-y-1">
+              <div class="font-semibold text-slate-300 flex items-center justify-between">
+                <span>🚪 Puertas & Entradas</span>
+              </div>
+              <div class="grid grid-cols-1 gap-1 pl-1">
+                <button onclick="addGodPieceVariant('puerta', 'bunker')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🛡️ Puerta blindada de búnker</button>
+                <button onclick="addGodPieceVariant('puerta', 'madera')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🚪 Puerta de madera</button>
+                <button onclick="addGodPieceVariant('puerta', 'cristal_doble')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🪟 Puerta doble de cristal</button>
+                <button onclick="addGodPieceVariant('puerta', 'industrial')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🏗️ Portón industrial</button>
+                <button onclick="addGodPieceVariant('puerta', 'reja')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🚧 Reja metálica</button>
+              </div>
+            </div>
+
+            <!-- Categoría Pisos / Losas -->
+            <div class="space-y-1">
+              <div class="font-semibold text-slate-300">🟫 Pisos y Losas</div>
+              <div class="grid grid-cols-1 gap-1 pl-1">
+                <button onclick="addGodPieceVariant('suelo', 'concreto')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">⬛ Losa de concreto industrial</button>
+                <button onclick="addGodPieceVariant('suelo', 'ceramica')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🟫 Losa de cerámica</button>
+                <button onclick="addGodPieceVariant('suelo', 'rejilla')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🔲 Rejilla metálica</button>
+                <button onclick="addGodPieceVariant('suelo', 'madera')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🪵 Madera</button>
+                <button onclick="addGodPieceVariant('suelo', 'asfalto')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🛣️ Asfalto</button>
+              </div>
+            </div>
+
+            <!-- Categoría Muros -->
+            <div class="space-y-1">
+              <div class="font-semibold text-slate-300">🧱 Muros y Tabiques</div>
+              <div class="grid grid-cols-1 gap-1 pl-1">
+                <button onclick="addGodPieceVariant('muro', 'concreto_reforzado')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🧱 Muro de concreto reforzado</button>
+                <button onclick="addGodPieceVariant('muro', 'ladrillo')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🧱 Ladrillo</button>
+                <button onclick="addGodPieceVariant('muro', 'panel_metalico')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🔲 Panel metálico</button>
+                <button onclick="addGodPieceVariant('muro', 'agrietado')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">⚡ Muro agrietado</button>
+                <button onclick="addGodPieceVariant('muro', 'cristalera')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🪟 Cristalera</button>
+              </div>
+            </div>
+
+            <!-- Categoría Escaleras y Techos -->
+            <div class="space-y-1">
+              <div class="font-semibold text-slate-300">🪜 Escaleras y Techos</div>
+              <div class="grid grid-cols-1 gap-1 pl-1">
+                <button onclick="addGodPieceVariant('escalera', 'metalica')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🪜 Escalera metálica</button>
+                <button onclick="addGodPieceVariant('escalera', 'concreto')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🏛️ Escalera de concreto</button>
+                <button onclick="addGodPieceVariant('techo', 'tuberia')" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-left font-medium transition">🔧 Techo industrial con tuberías</button>
+              </div>
             </div>
           </div>
 
@@ -467,26 +507,26 @@
             <div class="space-y-2">
               <div class="text-[11px] text-slate-400">Selecciona o añade un agente y asígnale su comportamiento autónomo:</div>
               <div class="grid grid-cols-2 gap-1.5">
-                <button onclick="addGodAgent('trabajador')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">👷 Trabajador</button>
-                <button onclick="addGodAgent('ladron')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🦹 Ladrón</button>
-                <button onclick="addGodAgent('policia')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚓 Policía</button>
-                <button onclick="addGodAgent('civil')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🧑 Civil</button>
-                <button onclick="addGodAgent('vehiculo_car')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚗 Auto Calle</button>
-                <button onclick="addGodAgent('vehiculo_ship')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚢 Barco Mar</button>
-                <button onclick="addGodAgent('animal_horse')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🐎 Caballo</button>
-                <button onclick="addGodAgent('animal_predator')" class="py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🐺 Depredador</button>
+                <button onclick="addGodAgent('trabajador')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">👷 Trabajador</button>
+                <button onclick="addGodAgent('ladron')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🦹 Ladrón</button>
+                <button onclick="addGodAgent('policia')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚓 Policía</button>
+                <button onclick="addGodAgent('civil')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🧑 Civil</button>
+                <button onclick="addGodAgent('vehiculo_car')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚗 Auto Calle</button>
+                <button onclick="addGodAgent('vehiculo_ship')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🚢 Barco Mar</button>
+                <button onclick="addGodAgent('animal_horse')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🐎 Caballo</button>
+                <button onclick="addGodAgent('animal_predator')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🐺 Depredador</button>
               </div>
 
               <!-- Panel de IA del Agente Seleccionado -->
-              <div id="agent-config-panel" class="bg-slate-900 border border-slate-800 p-2.5 rounded-xl space-y-2 mt-2">
+              <div id="agent-config-panel" class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl space-y-2 mt-2">
                 <div class="font-bold text-amber-400 text-[11px]">🤖 IA de Agente Seleccionado</div>
                 <div>
                   <label class="block text-[10px] text-slate-400">🎯 Misión / Comportamiento en este lugar:</label>
-                  <input id="agent-mission-input" type="text" placeholder="Ej: Patrullar perímetro..." onchange="updateSelectedAgentMission()" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs text-white" />
+                  <input id="agent-mission-input" type="text" placeholder="Ej: Patrullar perímetro..." onchange="updateSelectedAgentMission()" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
                 </div>
                 <div class="grid grid-cols-2 gap-1">
-                  <button onclick="setAgentRoute('origin')" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300">📍 Marcar Origen</button>
-                  <button onclick="setAgentRoute('dest')" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300">🏁 Marcar Destino</button>
+                  <button onclick="setAgentRoute('origin')" class="py-1 rounded bg-slate-900 hover:bg-slate-800 text-[10px] text-cyan-300">📍 Marcar Origen</button>
+                  <button onclick="setAgentRoute('dest')" class="py-1 rounded bg-slate-900 hover:bg-slate-800 text-[10px] text-cyan-300">🏁 Marcar Destino</button>
                 </div>
               </div>
             </div>
@@ -520,26 +560,44 @@
             
             <div class="grid grid-cols-3 gap-1">
               <button onclick="setGodCameraView('free')" id="gcam-free" class="py-1 rounded bg-indigo-600 text-white font-semibold text-[11px]">🎥 3D</button>
-              <button onclick="setGodCameraView('plan')" id="gcam-plan" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px]">📐 Planta</button>
-              <button onclick="setGodCameraView('cut')" id="gcam-cut" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px]">📏 Corte</button>
+              <button onclick="setGodCameraView('plan')" id="gcam-plan" class="py-1 rounded bg-slate-950 hover:bg-slate-850 text-slate-300 font-semibold text-[11px]">📐 Planta</button>
+              <button onclick="setGodCameraView('cut')" id="gcam-cut" class="py-1 rounded bg-slate-950 hover:bg-slate-850 text-slate-300 font-semibold text-[11px]">📏 Corte</button>
             </div>
 
             <div class="grid grid-cols-4 gap-1 pt-1">
               <button onclick="rotateGodPiece()" class="py-1 rounded bg-amber-600/80 hover:bg-amber-600 text-white font-semibold transition" title="Rotar 90°">🔄 90°</button>
               <button onclick="duplicateGodPiece()" class="py-1 rounded bg-indigo-600/80 hover:bg-indigo-600 text-white font-semibold transition" title="Duplicar">📑</button>
-              <button onclick="scaleGodPiece(1.2)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold transition" title="Ampliar">➕</button>
+              <button onclick="scaleGodPiece(1.2)" class="py-1 rounded bg-slate-950 hover:bg-slate-850 text-white font-semibold transition" title="Ampliar">➕</button>
               <button onclick="deleteGodPiece()" class="py-1 rounded bg-red-600/80 hover:bg-red-600 text-white font-semibold transition" title="Eliminar">🗑️</button>
             </div>
           </div>
 
         </div>
 
-        <!-- Área Central del Canvas 3D con Indicador de Metros y Cotas -->
-        <div id="god-canvas-wrap" class="flex-1 bg-slate-950 relative flex items-center justify-center overflow-hidden">
-          <!-- Indicador de Cotas flotante en Esquina Superior Izquierda -->
-          <div class="absolute top-4 left-4 z-20 bg-slate-900/90 backdrop-blur border border-slate-700/80 px-3 py-2 rounded-xl shadow-lg text-[11px] font-mono text-cyan-300 pointer-events-none space-y-0.5">
-            <div>📐 Escala: 1 Unidad = 1 Metro (1:100)</div>
-            <div id="god-canvas-status">🟢 Entorno activo (3D Libre)</div>
+        <!-- Área Central del Canvas 3D Limpio y Encapsulado con position relative -->
+        <div id="god-canvas-wrap" class="flex-1 bg-slate-950 relative flex items-center justify-center overflow-hidden transition-all duration-300" style="position: relative;">
+          <button id="btn-show-god-panel" onclick="toggleGodLeftPanel()" class="hidden absolute top-4 left-4 z-30 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-bold text-cyan-400 shadow-lg backdrop-blur">▶️ Mostrar Panel</button>
+
+          <!-- Indicador de Cotas flotante -->
+          <div class="absolute top-4 left-4 z-20 flex items-center gap-2">
+            <div class="bg-slate-900/90 backdrop-blur border border-slate-700/80 px-3 py-1.5 rounded-xl shadow-lg text-[10px] font-mono text-cyan-300 pointer-events-none space-y-0.5">
+              <div>📐 Escala: 1 Unidad = 1 Metro (1:100)</div>
+              <div id="god-canvas-status">🟢 Entorno activo (3D Libre)</div>
+            </div>
+          </div>
+
+          <!-- Botón X flotante negro pequeño en la esquina superior derecha -->
+          <button onclick="setGodCanvasSize('small')" id="btn-god-exit-large" style="position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.9); color: #000000; font-weight: bold; font-size: 14px; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 999999;" title="Cerrar Visor Grande (ESC)">✕</button>
+
+          <!-- Menú Flotante de Edición Rápida por Selección -->
+          <div id="god-floating-toolbar" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 backdrop-blur border border-cyan-500/80 px-3 py-2 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-semibold text-white">
+            <span class="text-cyan-400 font-bold px-1">🛠️ Selección:</span>
+            <button onclick="godMoveSelected()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Mover">✋ Mover</button>
+            <button onclick="rotateGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Rotar 45°">🔄 Rotar</button>
+            <button onclick="cutGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition" title="Cortar">✂️ Cortar</button>
+            <button onclick="copyGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition" title="Copiar">📋 Copiar</button>
+            <button onclick="pasteGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 transition" title="Pegar">📌 Pegar</button>
+            <button onclick="deleteGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white transition" title="Eliminar">🗑️ Eliminar</button>
           </div>
         </div>
 
@@ -777,53 +835,143 @@
       selectGlbModel(selectedGhModelUrl, selectedGhModelName);
     }
 
-    let godScene, godCamera, godRenderer;
+    let godScene, godCamera, godRenderer, godControls;
     let godPieces = [];
     let selectedGodPiece = null;
+    let clipboardGodPiece = null;
     let snapGridSize = 0.5;
     let raycaster, mouse;
-    let godSunLight, godAmbientLight;
+    let godSunLight, godAmbientLight, godBaseMesh = null;
+    let godCycleInterval = null;
+    let isStretchingPiece = false;
+    let stretchStartPos = { x: 0, y: 0 };
+    let stretchOriginalScale = { x: 1, y: 1, z: 1 };
+
+    window.handleGodSmartSearchInput = function() {
+      const queryInput = document.getElementById("god-universal-query");
+      const suggestionsBox = document.getElementById("god-smart-suggestions");
+      if (!queryInput || !suggestionsBox) return;
+
+      const val = queryInput.value.trim().toLowerCase();
+      if (!val) {
+        suggestionsBox.classList.add("hidden");
+        return;
+      }
+
+      const options = [
+        { label: `🔍 Buscar "${val}" en Catálogo Cloud`, action: () => searchGodUniversalModels() },
+        { label: `🏔️ Generar Bioma: Montaña nevada`, action: () => generateGodBiom('mountain') },
+        { label: `🏙️ Generar Manzana de Ciudad`, action: () => generateGodBiom('city') },
+        { label: `🌋 Generar Volcán Activo`, action: () => generateGodBiom('volcano') },
+        { label: `🌊 Generar Océano / Mar`, action: () => generateGodBiom('ocean') },
+        { label: `✨ Fabricar "${val}" con IA Avanzada`, action: () => fabricateGodModelWithAi() }
+      ];
+
+      suggestionsBox.innerHTML = "";
+      options.forEach(opt => {
+        const item = document.createElement("div");
+        item.className = "p-2 rounded-lg bg-slate-950 hover:bg-slate-800 cursor-pointer text-white font-medium transition";
+        item.textContent = opt.label;
+        item.onclick = () => {
+          opt.action();
+          suggestionsBox.classList.add("hidden");
+        };
+        suggestionsBox.appendChild(item);
+      });
+
+      suggestionsBox.classList.remove("hidden");
+    };
 
     function openConstructorModal() {
       document.getElementById("modal-constructor-3d").classList.remove("hidden");
-      initGodConstructor3D();
-      searchGodUniversalModels();
+      setTimeout(() => {
+        initGodConstructor3D();
+        searchGodUniversalModels();
+      }, 100);
     }
 
     function initGodConstructor3D() {
       const wrap = document.getElementById("god-canvas-wrap");
-      if (!wrap || wrap.querySelector("canvas")) return;
-      wrap.innerHTML = "";
+      if (!wrap) return;
+
+      // Preservar handle de arrastre y elementos flotantes si ya existen
+      const existingRenderer = wrap.querySelector("canvas");
+      if (existingRenderer) existingRenderer.remove();
 
       if (!window.THREE) return;
 
       godScene = new THREE.Scene();
-      godScene.background = new THREE.Color(0x030712);
-      godScene.fog = new THREE.FogExp2(0x030712, 0.015);
+      godScene.background = new THREE.Color(0xf1f5f9);
+      godScene.fog = new THREE.FogExp2(0xf1f5f9, 0.015);
 
-      godCamera = new THREE.PerspectiveCamera(60, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
-      godCamera.position.set(20, 25, 20);
+      godCamera = new THREE.PerspectiveCamera(60, wrap.clientWidth / wrap.clientHeight, 0.1, 2000);
+      godCamera.position.set(30, 30, 30);
       godCamera.lookAt(0, 0, 0);
 
-      godRenderer = new THREE.WebGLRenderer({ antialias: true });
+      godRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       godRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
       wrap.appendChild(godRenderer.domElement);
 
-      godAmbientLight = new THREE.AmbientLight(0xffffff, 0.8);
+      // Lógica de arrastre y redimensionado del visor 3D
+      const dragHandle = document.getElementById("god-canvas-drag-handle");
+      let isDraggingCanvas = false;
+      let dragStartX = 0, dragStartY = 0;
+
+      if (dragHandle) {
+        dragHandle.onmousedown = (e) => {
+          isDraggingCanvas = true;
+          dragStartX = e.clientX - wrap.offsetLeft;
+          dragStartY = e.clientY - wrap.offsetTop;
+          e.preventDefault();
+        };
+
+        window.onmousemove = (e) => {
+          if (!isDraggingCanvas) return;
+          wrap.style.position = 'absolute';
+          wrap.style.left = (e.clientX - dragStartX) + 'px';
+          wrap.style.top = (e.clientY - dragStartY) + 'px';
+        };
+
+        window.onmouseup = () => {
+          isDraggingCanvas = false;
+        };
+      }
+
+      // Observer para resize automático del renderer de Three.js
+      const resizeObserver = new ResizeObserver(entries => {
+        for (let entry of entries) {
+          if (godRenderer && godCamera) {
+            const w = entry.contentRect.width;
+            const h = entry.contentRect.height;
+            godCamera.aspect = w / h;
+            godCamera.updateProjectionMatrix();
+            godRenderer.setSize(w, h);
+          }
+        }
+      });
+      resizeObserver.observe(wrap);
+
+      if (window.THREE.OrbitControls) {
+        godControls = new THREE.OrbitControls(godCamera, godRenderer.domElement);
+        godControls.enableDamping = true;
+        godControls.dampingFactor = 0.05;
+      }
+
+      godAmbientLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.0);
       godScene.add(godAmbientLight);
-      godSunLight = new THREE.DirectionalLight(0xffffff, 0.9);
-      godSunLight.position.set(20, 40, 20);
+      
+      godSunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      godSunLight.position.set(40, 80, 40);
       godScene.add(godSunLight);
 
-      const grid = new THREE.GridHelper(80, 80, 0x06b6d4, 0x1e293b);
-      grid.position.y = 0;
+      const grid = new THREE.GridHelper(300, 300, 0x0284c7, 0x94a3b8);
+      grid.position.y = 0.01;
       godScene.add(grid);
+
+      changeGodBaseTerrain();
 
       raycaster = new THREE.Raycaster();
       mouse = new THREE.Vector2();
-
-      let isDragging = false;
-      let prevMouseX = 0, prevMouseY = 0;
 
       wrap.addEventListener("mousedown", (e) => {
         const rect = wrap.getBoundingClientRect();
@@ -842,37 +990,36 @@
           const found = godPieces.find(p => p.mesh === hitMesh);
           if (found) {
             selectGodPiece(found);
+            if (e.shiftKey) {
+              isStretchingPiece = true;
+              stretchStartPos = { x: e.clientX, y: e.clientY };
+              stretchOriginalScale = { x: found.mesh.scale.x, y: found.mesh.scale.y, z: found.mesh.scale.z };
+            }
           }
-        } else if (e.button === 2 || e.shiftKey) {
-          isDragging = true;
-          prevMouseX = e.clientX;
-          prevMouseY = e.clientY;
         }
       });
 
-      window.addEventListener("mouseup", () => { isDragging = false; });
       wrap.addEventListener("mousemove", (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - prevMouseX;
-        const dy = e.clientY - prevMouseY;
-        prevMouseX = e.clientX;
-        prevMouseY = e.clientY;
-
-        godCamera.position.x -= dx * 0.05;
-        godCamera.position.y += dy * 0.05;
-        godCamera.lookAt(0, 0, 0);
+        if (isStretchingPiece && selectedGodPiece && selectedGodPiece.mesh) {
+          const dx = e.clientX - stretchStartPos.x;
+          const dy = e.clientY - stretchStartPos.y;
+          const newScaleX = Math.max(0.5, stretchOriginalScale.x + dx * 0.05);
+          const newScaleZ = Math.max(0.5, stretchOriginalScale.z + dy * 0.05);
+          selectedGodPiece.mesh.scale.set(newScaleX, selectedGodPiece.mesh.scale.y, newScaleZ);
+          document.getElementById("god-piece-coords").textContent = `Escala -> X:${newScaleX.toFixed(1)}m Z:${newScaleZ.toFixed(1)}m`;
+        }
       });
 
-      wrap.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        godCamera.position.z += e.deltaY * 0.03;
-      }, { passive: false });
+      window.addEventListener("mouseup", () => {
+        isStretchingPiece = false;
+      });
 
       function animateGod() {
         if (document.getElementById("modal-constructor-3d").classList.contains("hidden")) return;
         requestAnimationFrame(animateGod);
 
-        // Bucle de Vida Artificial & Agentes
+        if (godControls) godControls.update();
+
         godPieces.forEach(p => {
           if (p.agentType === 'trabajador' || p.agentType === 'civil') {
             p.mesh.position.x += Math.sin(Date.now() * 0.001) * 0.02;
@@ -882,15 +1029,119 @@
             p.mesh.position.x += Math.cos(Date.now() * 0.002) * 0.03;
           } else if (p.agentType === 'vehiculo_car') {
             p.mesh.position.z += 0.08;
-            if (p.mesh.position.z > 40) p.mesh.position.z = -40;
-          } else if (p.agentType === 'vehiculo_ship' || p.agentType === 'animal_horse') {
-            p.mesh.position.x += Math.sin(Date.now() * 0.001) * 0.03;
+            if (p.mesh.position.z > 80) p.mesh.position.z = -80;
           }
         });
 
-        godRenderer.render(godScene, godCamera);
+        if (godRenderer && godScene && godCamera) {
+          godRenderer.render(godScene, godCamera);
+        }
       }
       animateGod();
+    }
+
+    function changeGodBaseTerrain() {
+      if (!window.THREE || !godScene) return;
+      if (godBaseMesh) godScene.remove(godBaseMesh);
+
+      const typeSelect = document.getElementById("god-base-terrain-select");
+      const sizeSelect = document.getElementById("god-base-size-select");
+      if (!typeSelect || !sizeSelect) return;
+
+      const type = typeSelect.value;
+      const size = parseInt(sizeSelect.value) || 150;
+
+      if (type === 'vacio') {
+        godBaseMesh = null;
+        addMsg("🧱 Base cambiada a: Vacío.");
+        return;
+      }
+
+      let color = 0x334155;
+      if (type === 'verde') color = 0x15803d;
+      else if (type === 'asfalto') color = 0x1e293b;
+      else if (type === 'rocoso') color = 0x78716c;
+
+      const geo = new THREE.PlaneGeometry(size, size);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
+      godBaseMesh = new THREE.Mesh(geo, mat);
+      godBaseMesh.rotation.x = -Math.PI / 2;
+      godBaseMesh.position.y = -0.05;
+      godScene.add(godBaseMesh);
+      addMsg(`🧱 Base cambiada a: ${type.toUpperCase()} (${size}x${size}m).`);
+    }
+
+    window.addGodPieceVariant = function(category, variant) {
+      if (!window.THREE || !godScene) return;
+      let geo, mat, name = `${category}:${variant || 'estandar'}`;
+
+      if (category === 'puerta') {
+        geo = new THREE.BoxGeometry(2, 3, 0.3);
+        const col = variant === 'bunker' ? 0x334155 : (variant === 'madera' ? 0x78350f : 0x06b6d4);
+        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
+      } else if (category === 'suelo') {
+        geo = new THREE.BoxGeometry(6, 0.2, 6);
+        mat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
+      } else if (category === 'muro') {
+        geo = new THREE.BoxGeometry(4, 3, 0.4);
+        const col = variant === 'ladrillo' ? 0x9a3412 : 0x64748b;
+        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
+      } else if (category === 'escalera') {
+        geo = new THREE.BoxGeometry(2, 3, 3);
+        mat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 });
+      } else if (category === 'techo') {
+        geo = new THREE.BoxGeometry(6, 0.3, 6);
+        mat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+      } else {
+        geo = new THREE.BoxGeometry(3, 3, 3);
+        mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
+      }
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, category === 'suelo' ? 0.1 : 1.5, 0);
+      godScene.add(mesh);
+
+      const pieceObj = { type: name, mesh };
+      godPieces.push(pieceObj);
+      selectGodPiece(pieceObj);
+      addMsg(`🧱 Creado "${name}" en el estudio.`);
+    };
+
+    function toggleGodDayNightCycle() {
+      const btn = document.getElementById("btn-god-cycle");
+      if (godCycleInterval) {
+        clearInterval(godCycleInterval);
+        godCycleInterval = null;
+        if (btn) {
+          btn.textContent = "Activar Ciclo";
+          btn.className = "px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow transition";
+        }
+        addMsg("🕒 Ciclo Día/Noche automático pausado.");
+      } else {
+        const timeVal = parseInt(document.getElementById("god-cycle-time").value) || 10;
+        const unit = document.getElementById("god-cycle-unit").value;
+        const intervalMs = (unit === 'min' ? timeVal * 60 : timeVal * 3600) * 1000 / 360; // Ciclo acelerado
+
+        godCycleInterval = setInterval(() => {
+          if (!godSunLight || !godScene) return;
+          const rot = Date.now() * 0.0005;
+          godSunLight.position.x = Math.cos(rot) * 40;
+          godSunLight.position.y = Math.sin(rot) * 40;
+          if (godSunLight.position.y < 0) {
+            godScene.background.set(0x020617);
+            godSunLight.intensity = 0.2;
+          } else {
+            godScene.background.set(0xf1f5f9);
+            godSunLight.intensity = 1.1;
+          }
+        }, 100);
+
+        if (btn) {
+          btn.textContent = "Desactivar Ciclo";
+          btn.className = "px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold shadow transition";
+        }
+        addMsg(`🕒 Ciclo Día/Noche automático activado (${timeVal} ${unit}).`);
+      }
     }
 
     function switchGodTab(tab) {
@@ -1016,9 +1267,15 @@
           p.mesh.material.emissive = new THREE.Color(p === pieceObj ? 0x06b6d4 : 0x000000);
         }
       });
-      document.getElementById("god-piece-coords").textContent = `X:${pieceObj.mesh.position.x.toFixed(1)} Y:${pieceObj.mesh.position.y.toFixed(1)} Z:${pieceObj.mesh.position.z.toFixed(1)}`;
-      if (pieceObj.agentType) {
-        document.getElementById("agent-mission-input").value = pieceObj.mission || "";
+      const toolbar = document.getElementById("god-floating-toolbar");
+      if (toolbar) {
+        toolbar.classList.toggle("hidden", !pieceObj);
+      }
+      if (pieceObj) {
+        document.getElementById("god-piece-coords").textContent = `X:${pieceObj.mesh.position.x.toFixed(1)} Y:${pieceObj.mesh.position.y.toFixed(1)} Z:${pieceObj.mesh.position.z.toFixed(1)}`;
+        if (pieceObj.agentType) {
+          document.getElementById("agent-mission-input").value = pieceObj.mission || "";
+        }
       }
     }
 
@@ -1287,7 +1544,84 @@
       godScene.remove(selectedGodPiece.mesh);
       godPieces = godPieces.filter(p => p !== selectedGodPiece);
       selectedGodPiece = null;
+      const toolbar = document.getElementById("god-floating-toolbar");
+      if (toolbar) toolbar.classList.add("hidden");
       document.getElementById("god-piece-coords").textContent = "X:0 Y:0 Z:0";
+      addMsg("🗑️ Pieza eliminada del entorno.");
+    }
+
+    function copyGodPiece() {
+      if (!selectedGodPiece) return;
+      clipboardGodPiece = {
+        type: selectedGodPiece.type,
+        color: selectedGodPiece.mesh.material && selectedGodPiece.mesh.material.color ? selectedGodPiece.mesh.material.color.getHexString() : "475569",
+        scale: selectedGodPiece.mesh.scale.clone()
+      };
+      addMsg("📋 Pieza copiada al portapapeles 3D.");
+    }
+
+    function cutGodPiece() {
+      if (!selectedGodPiece) return;
+      copyGodPiece();
+      deleteGodPiece();
+      addMsg("✂️ Pieza cortada.");
+    }
+
+    function pasteGodPiece() {
+      if (!clipboardGodPiece) {
+        alert("El portapapeles 3D está vacío. Copia o corta una pieza primero.");
+        return;
+      }
+      addGodPiece(clipboardGodPiece.type);
+      if (selectedGodPiece && clipboardGodPiece.scale) {
+        selectedGodPiece.mesh.scale.copy(clipboardGodPiece.scale);
+      }
+      addMsg("📌 Pieza pegada en el entorno.");
+    }
+
+    function godMoveSelected() {
+      if (!selectedGodPiece) return;
+      selectedGodPiece.mesh.position.x += 1;
+      selectGodPiece(selectedGodPiece);
+      addMsg("✋ Pieza desplazada 1 metro en X.");
+    }
+
+    function importPreviewMapToConstructor() {
+      try {
+        const iframeWin = document.getElementById("preview-frame").contentWindow;
+        if (!iframeWin || !iframeWin.scene) {
+          alert("No se encontró una escena 3D activa en la vista previa o el juego actual no usa Three.js con una variable 'scene' accesible.");
+          return;
+        }
+
+        const previewScene = iframeWin.scene;
+        let importedCount = 0;
+
+        previewScene.traverse(child => {
+          if (child.isMesh && child !== previewScene && !child.geometry.type.includes('Helper') && !child.geometry.type.includes('Grid')) {
+            const worldPos = new THREE.Vector3();
+            child.getWorldPosition(worldPos);
+
+            const geoType = child.geometry.type || 'BoxGeometry';
+            let typeName = 'muro';
+            if (geoType.includes('Plane')) typeName = 'suelo';
+            else if (geoType.includes('Sphere')) typeName = 'luzroja';
+            else if (geoType.includes('Cone')) typeName = 'montaña';
+
+            addGodPiece(typeName);
+            const p = godPieces[godPieces.length - 1];
+            if (p && p.mesh) {
+              p.mesh.position.copy(worldPos);
+              p.mesh.scale.copy(child.scale);
+            }
+            importedCount++;
+          }
+        });
+
+        addMsg(`📥 ¡${importedCount} elementos importados con éxito desde la vista previa al Constructor 3D!`);
+      } catch (err) {
+        alert("Error al importar desde la vista previa: " + err.message);
+      }
     }
 
     function exportConstructorJson() {
@@ -1368,6 +1702,68 @@
       promptInput.value = `Integra y construye fielmente este entorno 3D "Modo Dios" con ${data.length} agentes y estructuras: ${JSON.stringify(data)}. Añade físicas, lógicas de vida artificial y controles de cámara correspondientes.`;
       promptInput.focus();
       addMsg(`🚀 Entorno aplicado al chat (${data.length} elementos). Pulsa Generar.`);
+    }
+
+    function toggleGodLeftPanel() {
+      const panel = document.getElementById("god-left-panel");
+      const btnShow = document.getElementById("btn-show-god-panel");
+      const isHidden = panel.classList.toggle("hidden");
+      if (btnShow) btnShow.classList.toggle("hidden", !isHidden);
+    }
+
+    function toggleGodTopBar() {
+      const tools = document.getElementById("god-top-tools");
+      const actions = document.getElementById("god-top-actions");
+      const btn = document.getElementById("btn-toggle-god-bar");
+      const isHidden = tools.classList.toggle("hidden");
+      actions.classList.toggle("hidden", isHidden);
+      if (btn) {
+        btn.textContent = isHidden ? "▼ Mostrar Barra" : "▲ Minimizar";
+      }
+    }
+
+    let isGodMaximized = false;
+    function setGodCanvasSize(size) {
+      const wrap = document.getElementById("god-canvas-wrap");
+      const btnExit = document.getElementById("btn-god-exit-large");
+
+      isGodMaximized = (size === 'large');
+
+      if (isGodMaximized) {
+        wrap.style.position = 'absolute';
+        wrap.style.inset = '20px';
+        wrap.style.zIndex = '50';
+        wrap.style.maxWidth = '100%';
+        wrap.style.maxHeight = '100%';
+        wrap.style.borderRadius = '16px';
+        if (btnExit) btnExit.style.display = 'flex';
+      } else {
+        wrap.style.position = 'relative';
+        wrap.style.inset = 'auto';
+        wrap.style.zIndex = '1';
+        wrap.style.width = '680px';
+        wrap.style.height = '420px';
+        wrap.style.maxWidth = '680px';
+        wrap.style.maxHeight = '420px';
+        wrap.style.margin = 'auto';
+        wrap.style.borderRadius = '12px';
+        if (btnExit) btnExit.style.display = 'none';
+      }
+
+      // Forzar actualización del renderer de Three.js tras redimensionar sin cerrar el modal ni borrar lo construido
+      setTimeout(() => {
+        if (godRenderer && godCamera && wrap) {
+          const w = wrap.clientWidth;
+          const h = wrap.clientHeight;
+          godCamera.aspect = w / h;
+          godCamera.updateProjectionMatrix();
+          godRenderer.setSize(w, h);
+        }
+      }, 50);
+    }
+
+    function toggleGodCanvasMaximize() {
+      setGodCanvasSize(isGodMaximized ? 'small' : 'large');
     }
 
     function closeConstructorModal() {
@@ -1514,15 +1910,62 @@
       isFullscreenPreviewActive = !isFullscreenPreviewActive;
 
       if (isFullscreenPreviewActive) {
-        section.classList.add("fixed", "inset-0", "z-50", "p-0", "bg-slate-950");
+        section.classList.add("fixed", "inset-0", "z-[99999]", "p-0", "bg-slate-950");
         section.classList.remove("flex-1", "p-2", "md:p-4");
-        btn.innerHTML = `✕ <span class="hidden sm:inline">Salir</span>`;
+        btn.innerHTML = `✕ <span class="hidden sm:inline">Salir de Pantalla Completa (ESC)</span>`;
+        
+        if (section.requestFullscreen) {
+          section.requestFullscreen().catch(err => console.log(err));
+        } else if (section.webkitRequestFullscreen) {
+          section.webkitRequestFullscreen();
+        }
       } else {
-        section.classList.remove("fixed", "inset-0", "z-50", "p-0", "bg-slate-950");
+        section.classList.remove("fixed", "inset-0", "z-[99999]", "p-0", "bg-slate-950");
         section.classList.add("flex-1", "p-2", "md:p-4");
         btn.innerHTML = `⛶ <span class="hidden sm:inline">Pantalla Completa</span>`;
+
+        if (document.exitFullscreen && document.fullscreenElement) {
+          document.exitFullscreen().catch(err => console.log(err));
+        } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+          document.webkitExitFullscreen();
+        }
       }
     }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && isFullscreenPreviewActive) {
+        toggleFullscreenPreview();
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (isFullscreenPreviewActive) {
+          toggleFullscreenPreview();
+          return;
+        }
+        const constructorModal = document.getElementById("modal-constructor-3d");
+        if (constructorModal && !constructorModal.classList.contains("hidden")) {
+          if (isGodMaximized) {
+            e.stopPropagation();
+            setGodCanvasSize('small');
+            return;
+          }
+        }
+        const smartSuggestions = document.getElementById("god-smart-suggestions");
+        if (smartSuggestions && !smartSuggestions.classList.contains("hidden")) {
+          smartSuggestions.classList.add("hidden");
+        }
+      }
+    });
+
+    window.addEventListener("click", (e) => {
+      const smartSuggestions = document.getElementById("god-smart-suggestions");
+      const queryInput = document.getElementById("god-universal-query");
+      if (smartSuggestions && !smartSuggestions.contains(e.target) && queryInput && !queryInput.contains(e.target)) {
+        smartSuggestions.classList.add("hidden");
+      }
+    });
 
     function reloadPreview() {
       renderApp(currentCode, false);
