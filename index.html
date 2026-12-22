@@ -7,6 +7,9 @@
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script>
     document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.' + 'com"></scr' + 'ipt>');
     document.write('<scr' + 'ipt src="https://' + 'cdnjs.' + 'cloudflare.' + 'com/ajax/libs/jszip/3.10.1/jszip.min.js"></scr' + 'ipt>');
@@ -448,12 +451,20 @@
             <button onclick="switchGodTab('library')" id="gtab-btn-library" class="py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">⭐ Bibl.</button>
           </div>
 
-          <!-- Pestaña 1: Módulos Estructurales Vacía -->
+          <!-- Pestaña 1: Módulos Estructurales -->
           <div id="gtab-content-build" class="space-y-3">
-            <div class="text-xs text-slate-400 text-center py-6 italic">Panel estructural limpio y optimizado.</div>
+            <div class="font-bold text-cyan-400 text-xs border-b border-slate-800 pb-1">Módulos Básicos</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="addGodPiece('muro')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🧱 Muro</button>
+              <button onclick="addGodPiece('suelo')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🟩 Suelo</button>
+              <button onclick="addGodPiece('edificio')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🏢 Edificio</button>
+              <button onclick="addGodPiece('hospital')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🏥 Hospital</button>
+              <button onclick="addGodPiece('escalera')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🪜 Escalera</button>
+              <button onclick="addGodPiece('cristal')" class="py-2 px-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500 text-white font-medium text-left transition">🪟 Cristal</button>
+            </div>
           </div>
 
-          <!-- Pestaña 2: Vida Artificial (Profesiones, Vehículos, Animales) -->
+          <!-- Pestaña 2: Vida Artificial -->
           <div id="gtab-content-life" class="hidden space-y-3">
             <div class="font-bold text-cyan-400 text-xs border-b border-slate-800 pb-1">Motor de Vida e Inteligencia Artificial</div>
             <div class="space-y-2">
@@ -487,11 +498,16 @@
           <!-- Pestaña 3: Resultados de Búsqueda Cloud -->
           <div id="gtab-content-cloud" class="hidden space-y-2 flex-1 flex flex-col">
             <div class="font-bold text-cyan-400 text-xs border-b border-slate-800 pb-1 flex items-center justify-between">
-              <span>☁️ Resultados Nube & GitHub</span>
-              <button onclick="searchGodUniversalModels()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition">🔄 Cargar Mis Modelos</button>
+              <span>☁️ Catálogo Nube & GitHub</span>
+              <div class="flex items-center gap-1">
+                <select id="god-cloud-folder-filter" onchange="renderGodCloudCatalogUI()" class="bg-slate-950 border border-slate-700 text-cyan-300 rounded px-1.5 py-0.5 text-[10px] focus:outline-none">
+                  <option value="">📁 Todas las carpetas</option>
+                </select>
+                <button onclick="searchGodUniversalModels(true)" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition" title="Actualizar catálogo desde GitHub">🔄 Actualizar</button>
+              </div>
             </div>
             <div id="god-cloud-results" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[200px]">
-              <p class="text-xs text-slate-400 text-center py-6">Haz clic en "🔄 Cargar Mis Modelos" o escribe en el buscador para listar tus archivos .glb / .gltf de GitHub.</p>
+              <p class="text-xs text-slate-400 text-center py-6">Cargando catálogo desde caché local...</p>
             </div>
           </div>
 
@@ -499,7 +515,7 @@
           <div id="gtab-content-library" class="hidden space-y-2 flex-1 flex flex-col">
             <div class="font-bold text-cyan-400 text-xs border-b border-slate-800 pb-1 flex items-center justify-between">
               <span>⭐ Mi Biblioteca Creada</span>
-              <button onclick="saveSelectedToLibrary()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px]">💾 Guardar Pieza Seleccionada</button>
+              <button onclick="saveSelectedToLibrary()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px]">💾 Guardar Selección</button>
             </div>
             <div id="god-library-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[200px]">
               <p class="text-xs text-slate-400 text-center py-6">Selecciona cualquier objeto en el canvas y guárdalo en tu biblioteca permanente.</p>
@@ -544,17 +560,7 @@
           <!-- Botón X flotante negro pequeño en la esquina superior derecha -->
           <button onclick="setGodCanvasSize('small')" id="btn-god-exit-large" style="position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.9); color: #000000; font-weight: bold; font-size: 14px; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 999999;" title="Cerrar Visor Grande (ESC)">✕</button>
 
-          <!-- Menú Flotante de Edición Rápida por Selección -->
-          <div id="god-floating-toolbar" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 backdrop-blur border border-cyan-500/80 px-3 py-2 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-semibold text-white">
-            <span class="text-cyan-400 font-bold px-1">🛠️ Selección:</span>
-            <button onclick="godMoveSelected()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Mover">✋ Mover</button>
-            <button onclick="rotateGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Rotar 45°">🔄 Rotar</button>
-            <button onclick="cutGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition" title="Cortar">✂️ Cortar</button>
-            <button onclick="copyGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition" title="Copiar">📋 Copiar</button>
-            <button onclick="pasteGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 transition" title="Pegar">📌 Pegar</button>
-            <button onclick="deleteGodPiece()" class="px-2.5 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white transition" title="Eliminar">🗑️ Eliminar</button>
           </div>
-        </div>
 
       </div>
     </div>
@@ -639,59 +645,57 @@
     let allGitHubModels = [];
     let selectedGhModelUrl = "";
     let selectedGhModelName = "";
-    let ghViewerRenderer, ghViewerScene, ghViewerCamera, ghViewerAnimFrame = null;
-    let ghCurrentLoadedMesh = null;
 
     async function loadGitHub3DModelsLibrary() {
       const listContainer = document.getElementById("gh-models-list");
       const folderSelect = document.getElementById("gh-models-folder-filter");
       const token = localStorage.getItem("lg_gh_token");
 
-      if (!token) {
-        listContainer.innerHTML = `<p class="text-xs text-amber-400 py-6 text-center">Configura tu GitHub Token en <b>Configurar API</b> para escanear tus repositorios en busca de modelos 3D.</p>`;
-        return;
-      }
-
       listContainer.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Escaneando repositorios de GitHub en busca de .glb y .gltf...</p>`;
 
       try {
-        const { username, repos } = await fetchGitHubRepos();
-        const headers = { 
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github+json'
-        };
-
         allGitHubModels = [];
         const foldersSet = new Set();
+        const reposToScan = [
+          { owner: "taiguan71522", repo: "paquete-1" },
+          { owner: "taiguan71522", repo: "mis-modelos-3d" }
+        ];
 
-        for (const repo of repos.slice(0, 10)) { // Analizar hasta 10 repos para rendimiento
+        const headers = token ? { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' } : { 'Accept': 'application/vnd.github+json' };
+
+        for (const r of reposToScan) {
+          let branch = "main";
           try {
-            const treeRes = await fetch(`https://api.github.com/repos/${username}/${repo.name}/git/trees/HEAD?recursive=1`, { headers });
-            if (!treeRes.ok) continue;
-            const treeData = await treeRes.json();
-            if (!treeData.tree) continue;
+            let res = await fetch(`https://api.github.com/repos/${r.owner}/${r.repo}/git/trees/${branch}?recursive=1`, { headers });
+            if (!res.ok) {
+              branch = "master";
+              res = await fetch(`https://api.github.com/repos/${r.owner}/${r.repo}/git/trees/${branch}?recursive=1`, { headers });
+            }
+            if (res.ok) {
+              const treeData = await res.json();
+              if (treeData.tree) {
+                treeData.tree.forEach(item => {
+                  if (item.type === 'blob' && (item.path.toLowerCase().endsWith('.glb') || item.path.toLowerCase().endsWith('.gltf'))) {
+                    const parts = item.path.split('/');
+                    const folder = parts.length > 1 ? parts[0] : 'Raíz';
+                    foldersSet.add(folder);
 
-            treeData.tree.forEach(item => {
-              if (item.type === 'blob' && (item.path.endsWith('.glb') || item.path.endsWith('.gltf'))) {
-                const parts = item.path.split('/');
-                const folder = parts.length > 1 ? parts[0] : 'Raíz';
-                foldersSet.add(folder);
+                    const encodedPath = item.path.split('/').map(p => encodeURIComponent(p)).join('/');
+                    const pagesUrl = `https://${r.owner}.github.io/${r.repo}/${encodedPath}`;
 
-                // Construir URL pública de GitHub Pages o raw
-                const rawUrl = `https://raw.githubusercontent.com/${username}/${repo.name}/main/${item.path}`;
-                const pagesUrl = `https://${username}.github.io/${repo.name}/${item.path}`;
-
-                allGitHubModels.push({
-                  name: parts[parts.length - 1],
-                  path: item.path,
-                  repo: repo.name,
-                  folder: folder,
-                  url: rawUrl
+                    allGitHubModels.push({
+                      name: parts[parts.length - 1],
+                      path: item.path,
+                      repo: r.repo,
+                      folder: folder,
+                      url: pagesUrl
+                    });
+                  }
                 });
               }
-            });
+            }
           } catch (e) {
-            // Ignorar repos sin permisos o vacíos
+            console.error(`Error escaneando repo ${r.repo}:`, e);
           }
         }
 
@@ -775,13 +779,7 @@
 
       const mv = document.getElementById("visor3dModelViewer");
       if (mv) {
-        const base = 'https://' + 'taiguan71522' + '.github.io/' + 'mis-modelos-3d/';
-        const cleanPath = typeof itemPathOrFullUrl === 'string' && itemPathOrFullUrl.startsWith('http') 
-          ? itemPathOrFullUrl 
-          : itemPathOrFullUrl.split('/').map(p => encodeURIComponent(p)).join('/');
-        
-        const finalUrl = itemPathOrFullUrl.startsWith('http') ? itemPathOrFullUrl : base + cleanPath;
-        mv.src = finalUrl;
+        mv.src = itemPathOrFullUrl;
       }
     }
 
@@ -790,17 +788,18 @@
       selectGlbModel(selectedGhModelUrl, selectedGhModelName);
     }
 
-    let godScene, godCamera, godRenderer, godControls;
+    let godScene, godCamera, godRenderer, godControls, godTransformControls, godRotateTransformControls;
     let godPieces = [];
     let selectedGodPiece = null;
     let clipboardGodPiece = null;
-    let snapGridSize = 0.5;
     let raycaster, mouse;
     let godSunLight, godAmbientLight, godBaseMesh = null;
-    let godCycleInterval = null;
-    let isStretchingPiece = false;
-    let stretchStartPos = { x: 0, y: 0 };
-    let stretchOriginalScale = { x: 1, y: 1, z: 1 };
+
+    // --- VARIABLES DE VUELO Y CÁMARA PRIMERA PERSONA EN MODO DIOS ---
+    let godKeys = {};
+    let isRightMouseDown = false;
+    let previousMousePosition = { x: 0, y: 0 };
+    let godEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
     window.handleGodSmartSearchInput = function() {
       const queryInput = document.getElementById("god-universal-query");
@@ -849,7 +848,6 @@
       const wrap = document.getElementById("god-canvas-wrap");
       if (!wrap) return;
 
-      // Preservar handle de arrastre y elementos flotantes si ya existen
       const existingRenderer = wrap.querySelector("canvas");
       if (existingRenderer) existingRenderer.remove();
 
@@ -867,32 +865,6 @@
       godRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
       wrap.appendChild(godRenderer.domElement);
 
-      // Lógica de arrastre y redimensionado del visor 3D
-      const dragHandle = document.getElementById("god-canvas-drag-handle");
-      let isDraggingCanvas = false;
-      let dragStartX = 0, dragStartY = 0;
-
-      if (dragHandle) {
-        dragHandle.onmousedown = (e) => {
-          isDraggingCanvas = true;
-          dragStartX = e.clientX - wrap.offsetLeft;
-          dragStartY = e.clientY - wrap.offsetTop;
-          e.preventDefault();
-        };
-
-        window.onmousemove = (e) => {
-          if (!isDraggingCanvas) return;
-          wrap.style.position = 'absolute';
-          wrap.style.left = (e.clientX - dragStartX) + 'px';
-          wrap.style.top = (e.clientY - dragStartY) + 'px';
-        };
-
-        window.onmouseup = () => {
-          isDraggingCanvas = false;
-        };
-      }
-
-      // Observer para resize automático del renderer de Three.js
       const resizeObserver = new ResizeObserver(entries => {
         for (let entry of entries) {
           if (godRenderer && godCamera) {
@@ -912,6 +884,36 @@
         godControls.dampingFactor = 0.05;
       }
 
+      // Inicializar TransformControls duales para mover y rotar simultáneamente sobre el objeto seleccionado
+      if (window.THREE.TransformControls && godCamera && godRenderer) {
+        godTransformControls = new THREE.TransformControls(godCamera, godRenderer.domElement);
+        godTransformControls.size = 0.75;
+        godTransformControls.setMode('translate');
+        godScene.add(godTransformControls);
+
+        godRotateTransformControls = new THREE.TransformControls(godCamera, godRenderer.domElement);
+        godRotateTransformControls.size = 0.75;
+        godRotateTransformControls.setMode('rotate');
+        godScene.add(godRotateTransformControls);
+
+        const handleDragging = (event) => {
+          if (godControls) {
+            godControls.enabled = !event.value;
+          }
+        };
+
+        godTransformControls.addEventListener('dragging-changed', handleDragging);
+        godRotateTransformControls.addEventListener('dragging-changed', handleDragging);
+
+        const updateCoords = () => {
+          if (selectedGodPiece && selectedGodPiece.mesh) {
+            document.getElementById("god-piece-coords").textContent = `X:${selectedGodPiece.mesh.position.x.toFixed(1)} Y:${selectedGodPiece.mesh.position.y.toFixed(1)} Z:${selectedGodPiece.mesh.position.z.toFixed(1)}`;
+          }
+        };
+        godTransformControls.addEventListener('change', updateCoords);
+        godRotateTransformControls.addEventListener('change', updateCoords);
+      }
+
       godAmbientLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.0);
       godScene.add(godAmbientLight);
       
@@ -928,7 +930,68 @@
       raycaster = new THREE.Raycaster();
       mouse = new THREE.Vector2();
 
+      // Listeners para vuelo WASD + Mouse Look y atajos de teclado (S para escalar, Delete/Supr para borrar, Escape para deseleccionar)
+      window.addEventListener('keydown', (e) => {
+        if (!document.getElementById("modal-constructor-3d").classList.contains("hidden")) {
+          const key = e.key.toLowerCase();
+          godKeys[key] = true;
+
+          if (key === 's' && selectedGodPiece && document.activeElement.tagName !== 'INPUT') {
+            scaleGodPiece(1.1);
+          }
+          if ((e.key === 'Delete' || e.key === 'Backspace') && selectedGodPiece && document.activeElement.tagName !== 'INPUT') {
+            deleteGodPiece();
+          }
+          if (e.key === 'Escape') {
+            selectGodPiece(null);
+          }
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (!document.getElementById("modal-constructor-3d").classList.contains("hidden")) {
+          godKeys[e.key.toLowerCase()] = false;
+        }
+      });
+
+      wrap.addEventListener('mousedown', (e) => {
+        if (e.button === 2) { // Clic derecho para rotar cámara tipo FPS
+          isRightMouseDown = true;
+          previousMousePosition = { x: e.clientX, y: e.clientY };
+          if (godControls) godControls.enabled = false;
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 2) {
+          isRightMouseDown = false;
+          if (godControls) godControls.enabled = true;
+        }
+      });
+
+      wrap.addEventListener('mousemove', (e) => {
+        if (!isRightMouseDown || !godCamera) return;
+        const deltaX = e.clientX - previousMousePosition.x;
+        const deltaY = e.clientY - previousMousePosition.y;
+
+        godEuler.setFromQuaternion(godCamera.quaternion);
+        godEuler.y -= deltaX * 0.003;
+        godEuler.x -= deltaY * 0.003;
+        godEuler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, godEuler.x));
+
+        godCamera.quaternion.setFromEuler(godEuler);
+        if (godControls) {
+          const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(godCamera.quaternion);
+          godControls.target.copy(godCamera.position).add(dir.multiplyScalar(10));
+        }
+
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      });
+
+      wrap.addEventListener('contextmenu', e => e.preventDefault());
+
       wrap.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return; // Solo clic izquierdo para seleccionar
+        if (e.target.tagName !== 'CANVAS') return;
         const rect = wrap.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / wrap.clientWidth) * 2 - 1;
         mouse.y = -((e.clientY - rect.top) / wrap.clientHeight) * 2 + 1;
@@ -945,35 +1008,35 @@
           const found = godPieces.find(p => p.mesh === hitMesh);
           if (found) {
             selectGodPiece(found);
-            if (e.shiftKey) {
-              isStretchingPiece = true;
-              stretchStartPos = { x: e.clientX, y: e.clientY };
-              stretchOriginalScale = { x: found.mesh.scale.x, y: found.mesh.scale.y, z: found.mesh.scale.z };
-            }
           }
         }
-      });
-
-      wrap.addEventListener("mousemove", (e) => {
-        if (isStretchingPiece && selectedGodPiece && selectedGodPiece.mesh) {
-          const dx = e.clientX - stretchStartPos.x;
-          const dy = e.clientY - stretchStartPos.y;
-          const newScaleX = Math.max(0.5, stretchOriginalScale.x + dx * 0.05);
-          const newScaleZ = Math.max(0.5, stretchOriginalScale.z + dy * 0.05);
-          selectedGodPiece.mesh.scale.set(newScaleX, selectedGodPiece.mesh.scale.y, newScaleZ);
-          document.getElementById("god-piece-coords").textContent = `Escala -> X:${newScaleX.toFixed(1)}m Z:${newScaleZ.toFixed(1)}m`;
-        }
-      });
-
-      window.addEventListener("mouseup", () => {
-        isStretchingPiece = false;
       });
 
       function animateGod() {
         if (document.getElementById("modal-constructor-3d").classList.contains("hidden")) return;
         requestAnimationFrame(animateGod);
 
-        if (godControls) godControls.update();
+        // Actualizar movimiento WASD / Vuelo en primera persona
+        const moveSpeed = 0.5;
+        const camDir = new THREE.Vector3();
+        godCamera.getWorldDirection(camDir);
+        camDir.y = 0;
+        camDir.normalize();
+        const camSide = new THREE.Vector3(-camDir.z, 0, camDir.x);
+
+        if (godKeys['w'] || godKeys['arrowup']) godCamera.position.addScaledVector(camDir, moveSpeed);
+        if (godKeys['s'] || godKeys['arrowdown']) godCamera.position.addScaledVector(camDir, -moveSpeed);
+        if (godKeys['a'] || godKeys['arrowleft']) godCamera.position.addScaledVector(camSide, -moveSpeed);
+        if (godKeys['d'] || godKeys['arrowright']) godCamera.position.addScaledVector(camSide, moveSpeed);
+        if (godKeys['e'] || godKeys[' ']) godCamera.position.y += moveSpeed;
+        if (godKeys['q'] || godKeys['shift']) godCamera.position.y -= moveSpeed;
+
+        if (godControls) {
+          godControls.update();
+          // Actualizar target si estamos en modo vuelo para que al poner un objeto caiga al frente de la cámara
+          const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(godCamera.quaternion);
+          godControls.target.copy(godCamera.position).add(dir.multiplyScalar(10));
+        }
 
         godPieces.forEach(p => {
           if (p.agentType === 'trabajador' || p.agentType === 'civil') {
@@ -1000,11 +1063,10 @@
       if (godBaseMesh) godScene.remove(godBaseMesh);
 
       const typeSelect = document.getElementById("god-base-terrain-select");
-      const sizeSelect = document.getElementById("god-base-size-select");
-      if (!typeSelect || !sizeSelect) return;
+      if (!typeSelect) return;
 
       const type = typeSelect.value;
-      const size = parseInt(sizeSelect.value) || 150;
+      const size = 150;
 
       if (type === 'vacio') {
         godBaseMesh = null;
@@ -1026,79 +1088,6 @@
       addMsg(`🧱 Base cambiada a: ${type.toUpperCase()} (${size}x${size}m).`);
     }
 
-    window.addGodPieceVariant = function(category, variant) {
-      if (!window.THREE || !godScene) return;
-      let geo, mat, name = `${category}:${variant || 'estandar'}`;
-
-      if (category === 'puerta') {
-        geo = new THREE.BoxGeometry(2, 3, 0.3);
-        const col = variant === 'bunker' ? 0x334155 : (variant === 'madera' ? 0x78350f : 0x06b6d4);
-        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
-      } else if (category === 'suelo') {
-        geo = new THREE.BoxGeometry(6, 0.2, 6);
-        mat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
-      } else if (category === 'muro') {
-        geo = new THREE.BoxGeometry(4, 3, 0.4);
-        const col = variant === 'ladrillo' ? 0x9a3412 : 0x64748b;
-        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
-      } else if (category === 'escalera') {
-        geo = new THREE.BoxGeometry(2, 3, 3);
-        mat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 });
-      } else if (category === 'techo') {
-        geo = new THREE.BoxGeometry(6, 0.3, 6);
-        mat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
-      } else {
-        geo = new THREE.BoxGeometry(3, 3, 3);
-        mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
-      }
-
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(0, category === 'suelo' ? 0.1 : 1.5, 0);
-      godScene.add(mesh);
-
-      const pieceObj = { type: name, mesh };
-      godPieces.push(pieceObj);
-      selectGodPiece(pieceObj);
-      addMsg(`🧱 Creado "${name}" en el estudio.`);
-    };
-
-    function toggleGodDayNightCycle() {
-      const btn = document.getElementById("btn-god-cycle");
-      if (godCycleInterval) {
-        clearInterval(godCycleInterval);
-        godCycleInterval = null;
-        if (btn) {
-          btn.textContent = "Activar Ciclo";
-          btn.className = "px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow transition";
-        }
-        addMsg("🕒 Ciclo Día/Noche automático pausado.");
-      } else {
-        const timeVal = parseInt(document.getElementById("god-cycle-time").value) || 10;
-        const unit = document.getElementById("god-cycle-unit").value;
-        const intervalMs = (unit === 'min' ? timeVal * 60 : timeVal * 3600) * 1000 / 360; // Ciclo acelerado
-
-        godCycleInterval = setInterval(() => {
-          if (!godSunLight || !godScene) return;
-          const rot = Date.now() * 0.0005;
-          godSunLight.position.x = Math.cos(rot) * 40;
-          godSunLight.position.y = Math.sin(rot) * 40;
-          if (godSunLight.position.y < 0) {
-            godScene.background.set(0x020617);
-            godSunLight.intensity = 0.2;
-          } else {
-            godScene.background.set(0xf1f5f9);
-            godSunLight.intensity = 1.1;
-          }
-        }, 100);
-
-        if (btn) {
-          btn.textContent = "Desactivar Ciclo";
-          btn.className = "px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold shadow transition";
-        }
-        addMsg(`🕒 Ciclo Día/Noche automático activado (${timeVal} ${unit}).`);
-      }
-    }
-
     function switchGodTab(tab) {
       const isBuild = tab === 'build';
       const isLife = tab === 'life';
@@ -1115,6 +1104,9 @@
       document.getElementById("gtab-btn-cloud").className = isCloud ? "py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition" : "py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
       document.getElementById("gtab-btn-library").className = isLibrary ? "py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition" : "py-1.5 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
 
+      if (isCloud) {
+        searchGodUniversalModels(false);
+      }
       if (isLibrary) {
         renderGodLibraryUI();
       }
@@ -1201,17 +1193,17 @@
       const val = document.getElementById("god-lighting-select").value;
       if (!godScene) return;
       if (val === 'day') {
-        godScene.background.set(0x030712);
+        godScene.background.set(0xf1f5f9);
         godAmbientLight.color.set(0xffffff);
-        godSunLight.intensity = 0.9;
+        godSunLight.intensity = 1.2;
       } else if (val === 'sunset') {
         godScene.background.set(0x431407);
         godAmbientLight.color.set(0xfb923c);
-        godSunLight.intensity = 0.6;
+        godSunLight.intensity = 0.8;
       } else if (val === 'night') {
         godScene.background.set(0x020617);
         godAmbientLight.color.set(0x1e293b);
-        godSunLight.intensity = 0.2;
+        godSunLight.intensity = 0.3;
       }
     }
 
@@ -1222,23 +1214,33 @@
           p.mesh.material.emissive = new THREE.Color(p === pieceObj ? 0x06b6d4 : 0x000000);
         }
       });
-      const toolbar = document.getElementById("god-floating-toolbar");
-      if (toolbar) {
-        toolbar.classList.toggle("hidden", !pieceObj);
-      }
+
       if (pieceObj) {
         document.getElementById("god-piece-coords").textContent = `X:${pieceObj.mesh.position.x.toFixed(1)} Y:${pieceObj.mesh.position.y.toFixed(1)} Z:${pieceObj.mesh.position.z.toFixed(1)}`;
+        if (godTransformControls) godTransformControls.attach(pieceObj.mesh);
+        if (godRotateTransformControls) godRotateTransformControls.attach(pieceObj.mesh);
         if (pieceObj.agentType) {
           document.getElementById("agent-mission-input").value = pieceObj.mission || "";
         }
+      } else {
+        if (godTransformControls) godTransformControls.detach();
+        if (godRotateTransformControls) godRotateTransformControls.detach();
       }
+    }
+
+    function setGodTransformMode(mode) {
+      if (!godTransformControls) return;
+      godTransformControls.setMode(mode);
+      addMsg(`🛠️ Herramienta activa: ${mode}.`);
     }
 
     function addGodPiece(type, customGroup = null, agentType = null) {
       if (!window.THREE || !godScene) return;
 
       if (customGroup) {
-        customGroup.position.set(0, 1, 0);
+        // Colocar justo frente a la cámara (en controls.target o dirección de vista)
+        const spawnPos = godControls ? godControls.target.clone() : new THREE.Vector3(0, 1, 0);
+        customGroup.position.copy(spawnPos);
         godScene.add(customGroup);
         const pieceObj = { type, mesh: customGroup, agentType };
         godPieces.push(pieceObj);
@@ -1265,13 +1267,14 @@
       } else if (type === 'cristal') {
         geo = new THREE.BoxGeometry(4, 3, 0.2);
         mat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.1, transparent: true, opacity: 0.6 });
-      } else if (type === 'luzroja') {
-        geo = new THREE.SphereGeometry(0.5, 16, 16);
-        mat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xff0000 });
+      } else {
+        geo = new THREE.BoxGeometry(3, 3, 3);
+        mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
       }
 
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(0, type === 'suelo' ? 0.05 : 1.5, 0);
+      const spawnPos = godControls ? godControls.target.clone() : new THREE.Vector3(0, 0, 0);
+      mesh.position.set(spawnPos.x, type === 'suelo' ? 0.05 : spawnPos.y + 1.5, spawnPos.z);
       godScene.add(mesh);
 
       const pieceObj = { type, mesh, agentType };
@@ -1308,7 +1311,6 @@
       addMsg(`📍 Ruta de agente actualizada (${type}).`);
     }
 
-    // GENERADORES 1-CLIC DE BIOMAS Y DESASTRES
     function generateGodBiom(biomType) {
       if (!window.THREE || !godScene) return;
 
@@ -1353,21 +1355,190 @@
 
         godPieces.push({ type: 'Volcán Activo', mesh: volcano });
         addMsg("🌋 Volcán activo generado con lava.");
-      } else if (biomType.startsWith('disaster')) {
-        addMsg(`🌪️ Simulación de ${biomType.replace('disaster_', '')} activada en el entorno 3D.`);
       }
     }
 
-    // BUSCADOR EN NUBE Y FABRICACIÓN CON IA
+    // CATÁLOGO NUBE Y GITHUB UNIFICADO (PAQUETE-1 + MIS-MODELOS-3D)
     let cachedCloudModels = [];
 
-    async function searchGodUniversalModels() {
-      const queryInput = document.getElementById("god-universal-query");
-      const queryEs = queryInput ? queryInput.value.trim().toLowerCase() : "";
-      const resultsContainer = document.getElementById("god-cloud-results");
+    // --- COLA SECUENCIAL DE MINIATURAS ESTRICTA & ROBUSTA ---
+    let thumbnailQueue = [];
+    let isProcessingThumbnails = false;
 
-      if (cachedCloudModels.length === 0) {
-        resultsContainer.innerHTML = `<p class="text-xs text-cyan-400 text-center py-6">Escaneando repositorios GitHub (paquete-1 y mis-modelos-3d)...</p>`;
+    async function processThumbnailQueue() {
+      if (isProcessingThumbnails || thumbnailQueue.length === 0) return;
+      isProcessingThumbnails = true;
+
+      const task = thumbnailQueue.shift();
+      const { url, imgElementId } = task;
+
+      try {
+        const cacheKey = "thumb_" + url;
+        const cachedImg = localStorage.getItem(cacheKey);
+        const imgEl = document.getElementById(imgElementId);
+        
+        if (cachedImg && cachedImg.startsWith("data:image")) {
+          if (imgEl) {
+            imgEl.src = cachedImg;
+            imgEl.style.display = "block";
+            const spinner = imgEl.parentElement.querySelector(".thumb-spinner");
+            if (spinner) spinner.remove();
+          }
+          isProcessingThumbnails = false;
+          setTimeout(processThumbnailQueue, 700);
+          return;
+        } else if (cachedImg) {
+          localStorage.removeItem(cacheKey);
+        }
+
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = 160;
+        thumbCanvas.height = 120;
+        const renderer = new THREE.WebGLRenderer({ canvas: thumbCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setSize(160, 120);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        const camera = new THREE.PerspectiveCamera(40, 160 / 120, 0.1, 2000);
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.4));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight.position.set(15, 30, 15);
+        scene.add(dirLight);
+
+        await new Promise((resolve) => {
+          const loader = new THREE.GLTFLoader();
+          if (THREE.DRACOLoader) {
+            const draco = new THREE.DRACOLoader();
+            draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+            loader.setDRACOLoader(draco);
+          }
+
+          loader.load(url, (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z);
+            if (maxDim > 0) {
+              model.scale.multiplyScalar(2.2 / maxDim);
+            }
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+            model.position.sub(center);
+
+            scene.add(model);
+            camera.position.set(0, 1.2, 3.8);
+            camera.lookAt(0, 0, 0);
+
+            renderer.render(scene, camera);
+            const foto = thumbCanvas.toDataURL('image/png', 0.9);
+
+            try {
+              if (foto && foto.startsWith("data:image")) {
+                localStorage.setItem(cacheKey, foto);
+              }
+            } catch (e) {}
+
+            const targetImg = document.getElementById(imgElementId);
+            if (targetImg) {
+              targetImg.src = foto;
+              targetImg.style.display = "block";
+              const spinner = targetImg.parentElement.querySelector(".thumb-spinner");
+              if (spinner) spinner.remove();
+            }
+
+            scene.traverse(child => {
+              if (child.geometry) child.geometry.dispose();
+              if (child.material) {
+                if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                else child.material.dispose();
+              }
+            });
+            renderer.dispose();
+            resolve();
+          }, undefined, () => {
+            if (url.includes('github.io')) {
+              const rawFallback = url.replace(/https:\/\/([^\.]+)\.github\.io\/([^\/]+)\//, 'https://raw.githubusercontent.com/$1/$2/main/');
+              if (rawFallback !== url) {
+                loader.load(rawFallback, (gltf2) => {
+                  const model2 = gltf2.scene;
+                  const box2 = new THREE.Box3().setFromObject(model2);
+                  const size2 = new THREE.Vector3();
+                  box2.getSize(size2);
+                  const maxDim2 = Math.max(size2.x, size2.y, size2.z);
+                  if (maxDim2 > 0) model2.scale.multiplyScalar(2.2 / maxDim2);
+                  const center2 = new THREE.Vector3();
+                  box2.getCenter(center2);
+                  model2.position.sub(center2);
+                  scene.add(model2);
+                  renderer.render(scene, camera);
+                  const foto2 = thumbCanvas.toDataURL('image/png', 0.9);
+                  try {
+                    if (foto2 && foto2.startsWith("data:image")) {
+                      localStorage.setItem(cacheKey, foto2);
+                    }
+                  } catch (e) {}
+                  const targetImg2 = document.getElementById(imgElementId);
+                  if (targetImg2) {
+                    targetImg2.src = foto2;
+                    targetImg2.style.display = "block";
+                    const spinner2 = targetImg2.parentElement.querySelector(".thumb-spinner");
+                    if (spinner2) spinner2.remove();
+                  }
+                  renderer.dispose();
+                  resolve();
+                }, undefined, () => {
+                  renderer.dispose();
+                  const targetImg2 = document.getElementById(imgElementId);
+                  if (targetImg2) {
+                    const spinner2 = targetImg2.parentElement.querySelector(".thumb-spinner");
+                    if (spinner2) spinner2.innerHTML = '<span class="text-[10px] text-slate-500">📦 3D Model</span>';
+                  }
+                  resolve();
+                });
+                return;
+              }
+            }
+            renderer.dispose();
+            const targetImg = document.getElementById(imgElementId);
+            if (targetImg) {
+              const spinner = targetImg.parentElement.querySelector(".thumb-spinner");
+              if (spinner) spinner.innerHTML = '<span class="text-[10px] text-slate-500">📦 3D Model</span>';
+            }
+            resolve();
+          });
+        });
+      } catch (err) {
+        console.error("Error generando miniatura:", err);
+      }
+
+      isProcessingThumbnails = false;
+      setTimeout(processThumbnailQueue, 700);
+    }
+
+    function queueThumbnailGeneration(url, imgElementId) {
+      thumbnailQueue.push({ url, imgElementId });
+      processThumbnailQueue();
+    }
+
+    async function searchGodUniversalModels(forceRefresh = false) {
+      const resultsContainer = document.getElementById("god-cloud-results");
+      const folderSelect = document.getElementById("god-cloud-folder-filter");
+
+      if (!forceRefresh && cachedCloudModels.length === 0) {
+        try {
+          const rawLocal = localStorage.getItem("lg_nube_catalogo_fijo");
+          if (rawLocal) {
+            cachedCloudModels = JSON.parse(rawLocal);
+          }
+        } catch (e) {
+          cachedCloudModels = [];
+        }
+      }
+
+      if (forceRefresh || cachedCloudModels.length === 0) {
+        resultsContainer.innerHTML = `<p class="text-xs text-cyan-400 text-center py-6">Escaneando repositorios de GitHub (taiguan71522/paquete-1 y taiguan71522/mis-modelos-3d)...</p>`;
         const reposToScan = [
           { owner: "taiguan71522", repo: "paquete-1" },
           { owner: "taiguan71522", repo: "mis-modelos-3d" }
@@ -1375,6 +1546,8 @@
 
         const token = localStorage.getItem("lg_gh_token");
         const headers = token ? { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' } : { 'Accept': 'application/vnd.github+json' };
+
+        let fetchedModels = [];
 
         for (const r of reposToScan) {
           let branch = "main";
@@ -1387,15 +1560,22 @@
             if (res.ok) {
               const data = await res.json();
               if (data.tree) {
-                data.tree.filter(i => i.type === 'blob' && (i.path.toLowerCase().endsWith('.glb') || i.path.toLowerCase().endsWith('.gltf'))).forEach(f => {
-                  const encodedPath = f.path.split('/').map(p => encodeURIComponent(p)).join('/');
-                  cachedCloudModels.push({
-                    name: f.path.split('/').pop(),
-                    path: f.path,
-                    repo: r.repo,
-                    url: `https://raw.githubusercontent.com/${r.owner}/${r.repo}/${branch}/${encodedPath}`,
-                    source: `GitHub (${r.repo})`
-                  });
+                data.tree.forEach(item => {
+                  if (item.type === 'blob' && (item.path.toLowerCase().endsWith('.glb') || item.path.toLowerCase().endsWith('.gltf'))) {
+                    const parts = item.path.split('/');
+                    const folder = parts.length > 1 ? parts[0] : 'Raíz';
+                    const encodedPath = item.path.split('/').map(p => encodeURIComponent(p)).join('/');
+                    const pagesUrl = `https://${r.owner}.github.io/${r.repo}/${encodedPath}`;
+
+                    fetchedModels.push({
+                      name: parts[parts.length - 1],
+                      path: item.path,
+                      repo: r.repo,
+                      folder: folder,
+                      url: pagesUrl,
+                      source: `GitHub (${r.repo})`
+                    });
+                  }
                 });
               }
             }
@@ -1404,55 +1584,127 @@
           }
         }
 
-        // Añadir modelos base de respaldo
-        cachedCloudModels.push(
-          { name: "Soldier.glb", path: "Soldier.glb", repo: "threejs", url: "https://threejs.org/examples/models/gltf/Soldier.glb", source: "Three.js Base" },
-          { name: "ferrari.glb", path: "ferrari.glb", repo: "threejs", url: "https://threejs.org/examples/models/gltf/ferrari.glb", source: "Three.js Base" },
-          { name: "RobotExpressive.glb", path: "RobotExpressive.glb", repo: "threejs", url: "https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb", source: "Three.js Base" }
+        // Añadir modelos base de respaldo con tamaño estimado seguro (< 5 MB)
+        fetchedModels.push(
+          { name: "Soldier.glb", path: "Soldier.glb", repo: "threejs", folder: "Base", url: "https://threejs.org/examples/models/gltf/Soldier.glb", size: 2500000, source: "Three.js Base" },
+          { name: "ferrari.glb", path: "ferrari.glb", repo: "threejs", folder: "Base", url: "https://threejs.org/examples/models/gltf/ferrari.glb", size: 4200000, source: "Three.js Base" },
+          { name: "RobotExpressive.glb", path: "RobotExpressive.glb", repo: "threejs", folder: "Base", url: "https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb", size: 3800000, source: "Three.js Base" }
         );
+
+        cachedCloudModels = fetchedModels;
+        try {
+          localStorage.setItem("lg_nube_catalogo_fijo", JSON.stringify(cachedCloudModels));
+        } catch (e) {
+          console.error("No se pudo guardar caché local:", e);
+        }
       }
 
-      const filtered = queryEs 
-        ? cachedCloudModels.filter(m => m.name.toLowerCase().includes(queryEs) || m.repo.toLowerCase().includes(queryEs))
-        : cachedCloudModels;
+      const foldersSet = new Set();
+      cachedCloudModels.forEach(m => foldersSet.add(m.folder));
+      const currentSelectedFolder = folderSelect ? folderSelect.value : "";
+      folderSelect.innerHTML = `<option value="">📁 Todas las carpetas</option>` + 
+        Array.from(foldersSet).map(f => `<option value="${f}" ${currentSelectedFolder === f ? 'selected' : ''}>${f}</option>`).join('');
+
+      renderGodCloudCatalogUI();
+    }
+
+    function renderGodCloudCatalogUI() {
+      const resultsContainer = document.getElementById("god-cloud-results");
+      const folderFilter = document.getElementById("god-cloud-folder-filter").value;
+      const queryInput = document.getElementById("god-universal-query");
+      const query = queryInput ? queryInput.value.trim().toLowerCase() : "";
+
+      const filtered = cachedCloudModels.filter(m => {
+        const matchesFolder = !folderFilter || m.folder === folderFilter;
+        const matchesQuery = !query || m.name.toLowerCase().includes(query) || m.repo.toLowerCase().includes(query);
+        return matchesFolder && matchesQuery;
+      }).slice(0, 12);
 
       if (filtered.length === 0) {
-        resultsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No se encontraron modelos .glb o .gltf para "${queryEs}". Comprueba que los repositorios públicos contengan archivos 3D válidos.</p>`;
+        resultsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No se encontraron modelos 3D en la nube para este filtro.</p>`;
         return;
       }
 
-      resultsContainer.innerHTML = `<div class="grid grid-cols-2 gap-2"></div>`;
+      resultsContainer.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>`;
       const grid = resultsContainer.querySelector('.grid');
 
-      filtered.forEach(item => {
+      filtered.forEach((item, idx) => {
+        const fileSizeMB = item.size ? (item.size / (1024 * 1024)).toFixed(1) : null;
+
         const card = document.createElement("div");
-        card.className = "bg-slate-900 border border-slate-800 hover:border-cyan-500 rounded-xl p-2 flex flex-col justify-between space-y-2 transition group cursor-pointer";
+        card.className = "bg-slate-950 border border-slate-800 hover:border-cyan-500 rounded-xl p-2.5 flex flex-col justify-between transition group space-y-2";
         card.innerHTML = `
-          <div class="space-y-1.5 pointer-events-none">
-            <model-viewer src="${item.url}" auto-rotate camera-controls interaction-prompt="none" loading="lazy" style="width: 100%; height: 90px; display: block; background: #0f172a; border-radius: 6px; margin-bottom: 6px; pointer-events: none;"></model-viewer>
-            <div>
-              <div class="font-bold text-white text-xs truncate group-hover:text-cyan-400" title="${item.name}">📦 ${item.name}</div>
-              <div class="text-[10px] text-slate-400 truncate">${item.source}</div>
-            </div>
+          <div class="w-full h-24 bg-slate-900 border border-slate-800 rounded-lg overflow-hidden flex items-center justify-center relative">
+            <model-viewer src="${item.url}" loading="lazy" reveal="auto" camera-controls interaction-prompt="none" style="width:100%; height:90px; background:#0f172a; border-radius:6px; display:block;"></model-viewer>
+            <span class="absolute bottom-1 right-1 text-[9px] bg-slate-950/80 px-1 rounded text-slate-300 font-mono">${item.folder}</span>
           </div>
-          <button type="button" class="w-full py-1 rounded bg-indigo-600/80 hover:bg-indigo-600 text-white font-semibold text-[11px] transition relative z-20 cursor-pointer">➕ Colocar</button>
+          <div class="truncate">
+            <div class="font-bold text-white text-xs truncate group-hover:text-cyan-400" title="${item.name}">📦 ${item.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">Repo: ${item.repo} ${fileSizeMB ? `| ${fileSizeMB} MB` : ''}</div>
+          </div>
+          <button type="button" class="w-full py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white font-semibold text-[11px] border border-indigo-500/40 transition cursor-pointer">➕ Colocar</button>
         `;
-        card.querySelector("button").type = "button";
         card.querySelector("button").onclick = (e) => {
           e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          if (!window.THREE || (!window.GLTFLoader && !window.THREE.GLTFLoader)) {
-            const loaderScript = document.createElement('script');
-            loaderScript.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
-            loaderScript.onload = () => executeGlbPlacement(item.url, item.name);
-            document.head.appendChild(loaderScript);
-          } else {
-            executeGlbPlacement(item.url, item.name);
-          }
+          executeGlbPlacementWithDraco(item.url, item.name);
         };
         grid.appendChild(card);
       });
+    }
+
+    async function executeGlbPlacementWithDraco(url, name) {
+      if (!window.THREE || !godScene) return;
+      addMsg(`📦 Descargando y colocando "${name}" con DRACOLoader...`);
+
+      const loadModelFromUrl = (finalUrl) => {
+        const loader = new THREE.GLTFLoader();
+        if (THREE.DRACOLoader) {
+          const draco = new THREE.DRACOLoader();
+          draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+          loader.setDRACOLoader(draco);
+        }
+
+        loader.load(finalUrl, (gltf) => {
+          const model = gltf.scene;
+
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+
+          if (maxDim > 0) {
+            const scaleFactor = 2.0 / maxDim;
+            model.scale.set(scaleFactor, scaleFactor, scaleFactor);
+          }
+
+          const newBox = new THREE.Box3().setFromObject(model);
+          model.position.y = -newBox.min.y;
+
+          const targetPos = godControls ? godControls.target : new THREE.Vector3(0, 0, 0);
+          model.position.x = targetPos.x;
+          model.position.z = targetPos.z;
+
+          godScene.add(model);
+
+          const pieceObj = { type: `GLB: ${name}`, mesh: model };
+          godPieces.push(pieceObj);
+          selectGodPiece(pieceObj);
+          addMsg(`✅ ¡Modelo "${name}" colocado con éxito frente a ti en el estudio 3D!`);
+        }, undefined, (error) => {
+          if (url.includes('github.io')) {
+            const rawFallback = url.replace(/https:\/\/([^\.]+)\.github\.io\/([^\/]+)\//, 'https://raw.githubusercontent.com/$1/$2/main/');
+            if (rawFallback !== url) {
+              addMsg(`⚠️ Reintentando con servidor de respaldo raw...`);
+              loadModelFromUrl(rawFallback);
+              return;
+            }
+          }
+          console.error("Error al cargar GLB:", error);
+          addMsg(`🔴 Error al cargar el modelo "${name}": ${error.message || 'Verifica la URL'}`);
+        });
+      };
+
+      loadModelFromUrl(url);
     }
 
     async function fabricateGodModelWithAi() {
@@ -1463,7 +1715,6 @@
       addMsg(`✨ Fabricando "${query}" con IA avanzada y ensamblaje detallado...`);
 
       if (!apiKey) {
-        // Fallback procedural avanzado si no hay API Key
         const group = new THREE.Group();
         const mat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.2, metalness: 0.8 });
         const core = new THREE.Mesh(new THREE.BoxGeometry(2, 4, 2), mat);
@@ -1483,7 +1734,6 @@
         const cleanJs = resText.replace(/^```(javascript|js)?\s*/i, "").replace(/```\s*$/i, "").trim();
 
         const group = new THREE.Group();
-        // Ejecutar dinámicamente de forma segura para ensamblar el modelo
         const dynamicBuilder = new Function('THREE', 'group', cleanJs);
         dynamicBuilder(window.THREE, group);
 
@@ -1498,17 +1748,6 @@
         addGodPiece(`IA: ${query}`, group);
         addMsg(`✨ ¡"${query}" fabricado con IA (respaldo de emergencia)!`);
       }
-    }
-
-    // TRANSFORMACIÓN Y EXPORTACIÓN
-    function moveSelectedGodPiece(dir) {
-      if (!selectedGodPiece || !selectedGodPiece.mesh) return;
-      const step = 0.5;
-      if (dir === 'forward') selectedGodPiece.mesh.position.z -= step;
-      if (dir === 'backward') selectedGodPiece.mesh.position.z += step;
-      if (dir === 'left') selectedGodPiece.mesh.position.x -= step;
-      if (dir === 'right') selectedGodPiece.mesh.position.x += step;
-      selectGodPiece(selectedGodPiece);
     }
 
     function rotateGodPiece() {
@@ -1528,13 +1767,25 @@
 
     function deleteGodPiece() {
       if (!selectedGodPiece || !selectedGodPiece.mesh) return;
+      if (godTransformControls) godTransformControls.detach();
+      if (godRotateTransformControls) godRotateTransformControls.detach();
+
+      // Liberar memoria (dispose) de geometría y materiales para evitar fugas de memoria
+      selectedGodPiece.mesh.traverse(child => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+      });
+
       godScene.remove(selectedGodPiece.mesh);
       godPieces = godPieces.filter(p => p !== selectedGodPiece);
       selectedGodPiece = null;
       const toolbar = document.getElementById("god-floating-toolbar");
       if (toolbar) toolbar.classList.add("hidden");
       document.getElementById("god-piece-coords").textContent = "X:0 Y:0 Z:0";
-      addMsg("🗑️ Pieza eliminada del entorno.");
+      addMsg("🗑️ Pieza eliminada y memoria liberada (.dispose()).");
     }
 
     function copyGodPiece() {
@@ -1643,7 +1894,6 @@
     }
 
     function exportConstructorGlbModel() {
-      alert("Para exportar en formato .glb completo se genera el paquete de mallas en formato JSON con metadatos 3D listos.");
       exportConstructorJson();
     }
 
@@ -1656,6 +1906,7 @@
           const data = JSON.parse(e.target.result);
           godPieces.forEach(p => godScene.remove(p.mesh));
           godPieces = [];
+          if (godTransformControls) godTransformControls.detach();
           data.forEach(item => {
             addGodPiece(item.type);
             const p = godPieces[godPieces.length - 1];
@@ -1664,6 +1915,7 @@
               p.mesh.rotation.y = item.rotY;
             }
           });
+          selectGodPiece(null);
           addMsg(`📂 Mundo cargado con éxito (${godPieces.length} elementos).`);
         } catch (err) {
           alert("Error: " + err.message);
@@ -1698,17 +1950,6 @@
       if (btnShow) btnShow.classList.toggle("hidden", !isHidden);
     }
 
-    function toggleGodTopBar() {
-      const tools = document.getElementById("god-top-tools");
-      const actions = document.getElementById("god-top-actions");
-      const btn = document.getElementById("btn-toggle-god-bar");
-      const isHidden = tools.classList.toggle("hidden");
-      actions.classList.toggle("hidden", isHidden);
-      if (btn) {
-        btn.textContent = isHidden ? "▼ Mostrar Barra" : "▲ Minimizar";
-      }
-    }
-
     let isGodMaximized = false;
     function setGodCanvasSize(size) {
       const wrap = document.getElementById("god-canvas-wrap");
@@ -1737,7 +1978,6 @@
         if (btnExit) btnExit.style.display = 'none';
       }
 
-      // Forzar actualización del renderer de Three.js tras redimensionar sin cerrar el modal ni borrar lo construido
       setTimeout(() => {
         if (godRenderer && godCamera && wrap) {
           const w = wrap.clientWidth;
@@ -1755,52 +1995,13 @@
 
     function closeConstructorModal() {
       document.getElementById("modal-constructor-3d").classList.add("hidden");
-    }
-
-    function executeGlbPlacement(url, name) {
-      if (!window.THREE || !godScene) return;
-      addMsg(`📦 Descargando y colocando "${name}" en el entorno 3D...`);
-      
-      const loader = new THREE.GLTFLoader();
-      loader.load(url, (gltf) => {
-        const model = gltf.scene;
-        
-        // Calcular caja delimitadora para ajustar escala automáticamente
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z);
-        
-        if (maxDim > 0) {
-          const targetSize = 4; // Tamaño ideal en metros
-          const scaleFactor = targetSize / maxDim;
-          model.scale.set(scaleFactor, scaleFactor, scaleFactor);
-        }
-
-        // Posicionar en el centro de la vista actual (controls.target)
-        const targetPos = godControls ? godControls.target : new THREE.Vector3(0, 0, 0);
-        const newBox = new THREE.Box3().setFromObject(model);
-        model.position.y = -newBox.min.y;
-        model.position.x = targetPos.x;
-        model.position.z = targetPos.z;
-
-        godScene.add(model);
-
-        const pieceObj = { type: `GLB: ${name}`, mesh: model };
-        godPieces.push(pieceObj);
-        selectGodPiece(pieceObj);
-        addMsg(`✅ ¡Modelo "${name}" colocado con éxito en el estudio 3D!`);
-      }, (xhr) => {
-        // Progreso opcional
-      }, (error) => {
-        console.error("Error al cargar GLB:", error);
-        addMsg(`🔴 Error al cargar el modelo "${name}": ${error.message || 'Verifica la URL'}`);
-      });
+      if (godTransformControls) godTransformControls.detach();
+      if (godRotateTransformControls) godRotateTransformControls.detach();
     }
 
     function selectGlbModel(url, name) {
       closeModelsModal();
-      executeGlbPlacement(url, name);
+      executeGlbPlacementWithDraco(url, name);
     }
 
     function useCustomGlb() {
@@ -1810,10 +2011,7 @@
         return;
       }
       closeModelsModal();
-      const promptInput = document.getElementById("prompt-input");
-      promptInput.value = `Carga en la escena 3D actual el modelo 3D personalizado desde la URL "${url}" utilizando GLTFLoader de Three.js, ajusta su escala/posición y configura THREE.AnimationMixer si tiene animaciones. `;
-      promptInput.focus();
-      addMsg(`🧍 URL personalizada añadida al chat, pulsa Generar para integrarla.`);
+      executeGlbPlacementWithDraco(url, "Personalizado.glb");
     }
 
     function handleBrandIconUpload(event) {
@@ -1832,7 +2030,6 @@
       const appName = document.getElementById("brand-app-name").value.trim() || "LG Studio App";
       const zip = new JSZip();
 
-      // Inyectar etiquetas de PWA y nombre en el HTML si es posible
       let finalHtml = currentCode;
       if (finalHtml.includes("</head>")) {
         const metaTags = `\n  <title>${appName}</title>\n  <link rel="manifest" href="./manifest.json">\n  <meta name="theme-color" content="#06b6d4">\n`;
@@ -1883,9 +2080,7 @@
       closeBrandModal();
       addMsg("📄 Archivo index.html descargado con éxito.");
     }
-    // -------------------------------------
 
-    // --- MODO SELECCIÓN DE ELEMENTOS DE INTERFAZ ---
     let isElementPickerActive = false;
 
     function toggleElementPicker() {
@@ -1951,7 +2146,7 @@
 
         if (document.exitFullscreen && document.fullscreenElement) {
           document.exitFullscreen().catch(err => console.log(err));
-        } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+        } else if (document.webkitExitFullscreen && document.webkitExitFullscreenElement) {
           document.webkitExitFullscreen();
         }
       }
@@ -1977,18 +2172,6 @@
             return;
           }
         }
-        const smartSuggestions = document.getElementById("god-smart-suggestions");
-        if (smartSuggestions && !smartSuggestions.classList.contains("hidden")) {
-          smartSuggestions.classList.add("hidden");
-        }
-      }
-    });
-
-    window.addEventListener("click", (e) => {
-      const smartSuggestions = document.getElementById("god-smart-suggestions");
-      const queryInput = document.getElementById("god-universal-query");
-      if (smartSuggestions && !smartSuggestions.contains(e.target) && queryInput && !queryInput.contains(e.target)) {
-        smartSuggestions.classList.add("hidden");
       }
     });
 
@@ -2539,7 +2722,6 @@ root.mainloop()`;
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col items-center justify-center p-6 font-sans">
   <div class="text-center space-y-4">
-    <!-- Trébol de 5 hojas rojo brillante -->
     <div class="inline-block animate-pulse">
       <svg class="w-20 h-20 mx-auto text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.8)]" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 2C10.5 2 9.5 3.5 10 5C8.5 4.5 7 5.5 7 7C5.5 7 4.5 8.5 5 10C3.5 10.5 3.5 12.5 5 13C4.5 14.5 5.5 16 7 16C7 17.5 8.5 18.5 10 18C9.5 19.5 10.5 21 12 21C13.5 21 14.5 19.5 14 18C15.5 18.5 17 17.5 17 16C18.5 16 19.5 14.5 19 13C20.5 12.5 20.5 10.5 19 10C19.5 8.5 18.5 7 17 7C17 5.5 15.5 4.5 14 5C14.5 3.5 13.5 2 12 2M12 11A1 1 0 0113 12A1 1 0 0112 13A1 1 0 0111 12A1 1 0 0112 11Z"/>
@@ -2589,28 +2771,6 @@ root.mainloop()`;
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
-
-    window.addEventListener("click", (e) => {
-      const panels = chatBox.querySelectorAll('.bg-slate-800\\/80');
-      panels.forEach(p => {
-        if (!p.contains(e.target) && !e.target.closest('#audit-btn') && !e.target.closest('#patch-btn')) {
-          if (p.querySelector('button[title="Cerrar"]') && p !== chatBox.firstElementChild) {
-            p.remove();
-          }
-        }
-      });
-    });
-
-    window.addEventListener("contextmenu", (e) => {
-      const panels = chatBox.querySelectorAll('.bg-slate-800\\/80');
-      panels.forEach(p => {
-        if (!p.contains(e.target)) {
-          if (p.querySelector('button[title="Cerrar"]') && p !== chatBox.firstElementChild) {
-            p.remove();
-          }
-        }
-      });
-    });
 
     async function getActiveGeminiModels(apiKey) {
       const fallbackList = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
