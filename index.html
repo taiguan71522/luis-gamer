@@ -29,6 +29,8 @@
       <button onclick="setView('desktop')" id="btn-desktop" class="px-2.5 py-1.5 rounded text-xs font-medium bg-indigo-600 text-white">PC</button>
       <button onclick="setView('mobile')" id="btn-mobile" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Móvil</button>
       <button onclick="setView('code')" id="btn-code" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Código</button>
+      <button onclick="document.getElementById('modal-code-file-input').click()" id="btn-upload-code-file" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">📎 Subir archivo</button>
+      <input type="file" id="modal-code-file-input" accept=".html,.htm,.txt,.css,.js" class="hidden" onchange="handleModalCodeFileUpload(event)">
       <button onclick="downloadPy()" id="btn-dl-py" class="hidden px-2.5 py-1.5 rounded text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white">Descargar .PY</button>
     </div>
 
@@ -2283,6 +2285,20 @@
       } catch (err) {
         addMsg("Error al guardar archivo en PC: " + err.message);
       }
+    }
+
+    function handleModalCodeFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const content = e.target.result;
+        renderApp(content);
+        setView('code');
+        addMsg(`📎 Archivo "${file.name}" cargado en el editor de código con éxito.`);
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function searchInCode() {
