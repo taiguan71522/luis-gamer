@@ -35,9 +35,11 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <button onclick="openModelsModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow flex items-center gap-1.5 transition">🧍 Modelos 3D</button>
-      <button onclick="openConstructorModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white shadow flex items-center gap-1.5 transition">🏗️ Constructor 3D</button>
-      <select id="template-select" onchange="loadTemplate()" class="bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
+      <!-- Botones compactos alineados en una sola línea -->
+      <button onclick="openModelsModal()" class="px-2.5 py-1.5 rounded text-xs font-medium bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow flex items-center gap-1 transition whitespace-nowrap">🧍 Modelos 3D</button>
+      <button onclick="openConstructorModal()" class="px-2.5 py-1.5 rounded text-xs font-medium bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white shadow flex items-center gap-1 transition whitespace-nowrap">🏗️ Constructor 3D</button>
+      <!-- Plantillas ocultas según requerimiento -->
+      <select id="template-select" onchange="loadTemplate()" class="hidden bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded px-2 py-1.5 focus:outline-none">
         <option value="" disabled selected>⚡ Plantillas</option>
         <option value="web">1) App Web Moderna</option>
         <option value="game3d">2) Base Juego 3D</option>
@@ -122,15 +124,15 @@
 
     <!-- Panel Derecho: Vista Previa & Editor -->
     <section id="preview-wrapper-section" class="flex-1 bg-slate-950 flex items-center justify-center p-2 md:p-4 overflow-hidden relative">
-      <!-- Botones Flotantes Esquina Superior Derecha -->
+      <!-- Botones Flotantes Esquina Superior Derecha (Ocultos: Seleccionar y Reiniciar; Conservado: Pantalla Completa) -->
       <div class="absolute top-4 right-4 z-30 flex items-center gap-1.5 bg-slate-900/80 backdrop-blur border border-slate-700/80 p-1 rounded-xl shadow-lg">
-        <button onclick="toggleElementPicker()" id="btn-picker" title="Seleccionar Elemento de la Interfaz" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1 transition">
+        <button onclick="toggleElementPicker()" id="btn-picker" title="Seleccionar Elemento de la Interfaz" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1 transition">
           🎯 <span class="hidden sm:inline">Seleccionar</span>
         </button>
         <button onclick="toggleFullscreenPreview()" id="btn-fullscreen" title="Pantalla Completa" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1 transition">
           ⛶ <span class="hidden sm:inline">Pantalla Completa</span>
         </button>
-        <button onclick="reloadPreview()" id="btn-reload" title="Reiniciar Vista Previa" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1 transition">
+        <button onclick="reloadPreview()" id="btn-reload" title="Reiniciar Vista Previa" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1 transition">
           🔄 <span class="hidden sm:inline">Reiniciar</span>
         </button>
       </div>
@@ -624,23 +626,43 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
-        const fullBase64 = e.target.result; // data:image/png;base64,...
-        const mimeType = file.type || "image/png";
-        attachedImage = {
-          name: file.name,
-          base64: fullBase64,
-          mimeType: mimeType
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          const maxDim = 1400;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.80);
+          
+          attachedImage = {
+            name: file.name,
+            base64: compressedBase64,
+            mimeType: "image/jpeg"
+          };
+
+          const card = document.getElementById("attachment-preview-card");
+          const thumb = document.getElementById("attachment-thumb");
+          const nameEl = document.getElementById("attachment-name");
+
+          thumb.innerHTML = `<img src="${compressedBase64}" class="w-full h-full object-cover" />`;
+          nameEl.textContent = file.name;
+          card.classList.remove("hidden");
+          addMsg(`🖼️ Imagen "${file.name}" comprimida y adjuntada correctamente. Escribe tu instrucción y pulsa Generar.`);
         };
-
-        // Mostrar tarjeta de vista previa
-        const card = document.getElementById("attachment-preview-card");
-        const thumb = document.getElementById("attachment-thumb");
-        const nameEl = document.getElementById("attachment-name");
-
-        thumb.innerHTML = `<img src="${fullBase64}" class="w-full h-full object-cover" />`;
-        nameEl.textContent = file.name;
-        card.classList.remove("hidden");
-        addMsg(`🖼️ Imagen "${file.name}" adjuntada correctamente. Escribe tu instrucción y pulsa Generar.`);
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = "";
@@ -1079,10 +1101,10 @@
 
       const typeSelect = document.getElementById("god-base-terrain-select");
       const sizeSelect = document.getElementById("god-base-size-select");
-      if (!typeSelect || !sizeSelect) return;
+      if (!typeSelect) return;
 
       const type = typeSelect.value;
-      const size = parseInt(sizeSelect.value) || 150;
+      const size = sizeSelect ? (parseInt(sizeSelect.value) || 150) : 150;
 
       if (type === 'vacio') {
         godBaseMesh = null;
@@ -1151,8 +1173,10 @@
         }
         addMsg("🕒 Ciclo Día/Noche automático pausado.");
       } else {
-        const timeVal = parseInt(document.getElementById("god-cycle-time").value) || 10;
-        const unit = document.getElementById("god-cycle-unit").value;
+        const timeInput = document.getElementById("god-cycle-time");
+        const unitInput = document.getElementById("god-cycle-unit");
+        const timeVal = timeInput ? (parseInt(timeInput.value) || 10) : 10;
+        const unit = unitInput ? unitInput.value : 'min';
         const intervalMs = (unit === 'min' ? timeVal * 60 : timeVal * 3600) * 1000 / 360; // Ciclo acelerado
 
         godCycleInterval = setInterval(() => {
@@ -2045,7 +2069,7 @@
 
         if (document.exitFullscreen && document.fullscreenElement) {
           document.exitFullscreen().catch(err => console.log(err));
-        } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+        } else if (document.webkitExitFullscreen && document.webkitExitFullscreenElement) {
           document.webkitExitFullscreen();
         }
       }
@@ -2139,7 +2163,19 @@
       storedVersions.unshift({ time: timeStr, code: codeSnippet });
       if (storedVersions.length > 8) storedVersions = storedVersions.slice(0, 8);
 
-      localStorage.setItem("lg_saved_versions", JSON.stringify(storedVersions));
+      let saved = false;
+      while (!saved && storedVersions.length > 0) {
+        try {
+          localStorage.setItem("lg_saved_versions", JSON.stringify(storedVersions));
+          saved = true;
+        } catch (err) {
+          if (err.name === 'QuotaExceededError' || err.code === 22) {
+            storedVersions.pop();
+          } else {
+            break;
+          }
+        }
+      }
     }
 
     function openVersionsModal() {
@@ -2335,7 +2371,7 @@
 
     function loadTemplate() {
       const select = document.getElementById("template-select");
-      const val = select.value;
+      const val = select ? select.value : "";
       if (!val) return;
 
       if (val === "web") {
@@ -2796,11 +2832,20 @@ root.mainloop()`;
               })
             });
 
+            if (res.status === 503 || !res.ok) {
+              lastErr = `[${cleanModel}] HTTP Status ${res.status}`;
+              if (intento < 3) {
+                await new Promise(r => setTimeout(r, 2500));
+                continue;
+              }
+              break;
+            }
+
             const data = await res.json();
             if (data.error) {
               lastErr = `[${cleanModel}] ${data.error.message}`;
               if ((res.status === 503 || res.status === 429) && intento < 3) {
-                await new Promise(r => setTimeout(r, 3500));
+                await new Promise(r => setTimeout(r, 2500));
                 continue;
               }
               break;
@@ -2812,7 +2857,7 @@ root.mainloop()`;
           } catch (err) {
             lastErr = `[${cleanModel}] ${err.message}`;
             if (intento < 3) {
-              await new Promise(r => setTimeout(r, 3000));
+              await new Promise(r => setTimeout(r, 2500));
               continue;
             }
           }
